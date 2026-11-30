@@ -152,6 +152,10 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **Entering open loop zeroes both setpoints** (#94). Before, they were
+  kept, and open loop refuses SET_SETPOINTS (#47), so a controller couldn't
+  clear them there; the next switch to closed loop heated toward the old
+  target. SET_MODE and serial `MODE=` now zero them along with the on-times.
 - **GET_STATE replies are no longer cut short** (#81). `relayControlLogic()`
   opened four masked windows on every loop pass, often enough to delay the
   TWI interrupt in a slave clock stretch, so the controller saw a reply cut
