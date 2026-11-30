@@ -182,10 +182,15 @@ void handler_set_mode(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data
 
     // Entering open loop starts from 0, not from the PID's last on-time,
     // which open loop would otherwise keep driving with no setpoint to stop it.
+    // The setpoints go to 0 too: open loop refuses SET_SETPOINTS (#47), so a
+    // kept one could not be cleared there and would heat at the next switch
+    // to closed loop (#94).
     if (v.mode == RLHT_MODE_OPEN_LOOP && slice.mode != OPEN_LOOP)
     {
         slice.relayHeater1.relayOnTime = 0;
         slice.relayHeater2.relayOnTime = 0;
+        slice.relayHeater1.setpointTemperature = 0;
+        slice.relayHeater2.setpointTemperature = 0;
     }
     slice.mode = static_cast<ControlMode>(v.mode);
 }

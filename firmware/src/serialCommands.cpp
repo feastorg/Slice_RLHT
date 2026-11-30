@@ -90,12 +90,15 @@ static void processCommand(char *cmd)
         }
         else if (strcmp_P(mode, PSTR("OPEN_LOOP")) == 0 || strcmp_P(mode, PSTR("1")) == 0)
         {
-            // As handler_set_mode: entering open loop starts from 0.
+            // As handler_set_mode: entering open loop starts from 0, setpoints
+            // included (#94).
             noInterrupts();
             if (slice.mode != OPEN_LOOP)
             {
                 slice.relayHeater1.relayOnTime = 0;
                 slice.relayHeater2.relayOnTime = 0;
+                slice.relayHeater1.setpointTemperature = 0;
+                slice.relayHeater2.setpointTemperature = 0;
             }
             slice.mode = OPEN_LOOP;
             interrupts();
