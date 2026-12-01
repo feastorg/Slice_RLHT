@@ -121,7 +121,9 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   - 5.6 mm mains to SELV (reinforced);
   - 3.0 mm PE to L and N (basic);
   - 1.5 mm between other mains nets (functional);
-  - 8.1 mm from mains copper to the centre of the mounting hole beside it.
+  - 5.6 mm from mains copper to the board edge;
+  - 8.1 mm from mains copper to the edge of the mounting hole beside it
+    (10.6 mm from its centre).
 - **Mains copper:** 2 oz, at least 4 mm wide on both layers along the load
   path. IPC-2221 gives 2.4 mm for 10 A at a 20 °C rise; confirm on the bench.
   If a board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load
