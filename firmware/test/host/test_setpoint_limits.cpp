@@ -1,7 +1,9 @@
-// SET_SETPOINTS is refused WRONG_MODE outside closed loop and
-// UNDEFINED_VALUE above RLHT_SETPOINT_MAX_C, storing neither setpoint
-// (#47, RLHT_CAP_SETPOINT_LIMITS). Before, any i16 was stored in either
-// mode, and one sent in open loop heated at the next switch to closed loop.
+// SET_SETPOINTS is refused WRONG_MODE outside closed loop when either
+// setpoint is above 0, and UNDEFINED_VALUE above RLHT_SETPOINT_MAX_C,
+// storing neither setpoint (#47, RLHT_CAP_SETPOINT_LIMITS). Before, any i16
+// was stored in either mode, and one sent in open loop heated at the next
+// switch to closed loop. Two setpoints at or below 0 are off and are
+// accepted in open loop too.
 #include "host.h"
 #include "globals.h"
 #include <bread/bread_caps.h>
@@ -77,6 +79,20 @@ int main()
     (void)host_read_ack();
     send_setpoints(400, 400);
     host_check("SET_SETPOINTS in open loop is refused WRONG_MODE",
+               refused(host_read_ack(), BREAD_REFUSE_WRONG_MODE) && setpoints_are(0.0, 0.0));
+
+    // Off is accepted in open loop: both setpoints at or below 0.
+    send_setpoints(0, 0);
+    host_check("0/0 in open loop is applied", host_read_ack().status == CRUMBS_ACK_APPLIED && setpoints_are(0.0, 0.0));
+    send_setpoints(-50, 0);
+    host_check("-5.0/0 in open loop is applied", host_read_ack().status == CRUMBS_ACK_APPLIED && setpoints_are(-5.0, 0.0));
+    send_setpoints(0, 0);
+    (void)host_read_ack();
+    send_setpoints(0, 400);
+    host_check("0/40.0 in open loop is refused WRONG_MODE and stores neither",
+               refused(host_read_ack(), BREAD_REFUSE_WRONG_MODE) && setpoints_are(0.0, 0.0));
+    send_setpoints(1, 0);
+    host_check("0.1/0 in open loop is refused WRONG_MODE and stores neither",
                refused(host_read_ack(), BREAD_REFUSE_WRONG_MODE) && setpoints_are(0.0, 0.0));
 
     // The refused setpoint must not heat after the switch back.

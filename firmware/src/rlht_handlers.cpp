@@ -221,9 +221,12 @@ void handler_set_setpoints(crumbs_context_t *ctx, uint8_t opcode, const uint8_t 
         return;
     }
 
-    // RLHT_CAP_SETPOINT_LIMITS (#47). A setpoint is a closed-loop target:
-    // stored in open loop, it would heat at the next switch to closed loop.
-    if (slice.mode != CLOSED_LOOP)
+    // RLHT_CAP_SETPOINT_LIMITS (#47). A setpoint above 0 is a closed-loop
+    // target: stored in open loop, it would heat at the next switch to closed
+    // loop. A setpoint at or below 0 is off, as entering open loop leaves both
+    // (#94), so a frame of two of them is accepted in either mode: a
+    // controller can always turn both heaters' targets off.
+    if (slice.mode != CLOSED_LOOP && (v.sp1_deci_c > 0 || v.sp2_deci_c > 0))
     {
         (void)crumbs_refuse(ctx, BREAD_REFUSE_WRONG_MODE);
         return;

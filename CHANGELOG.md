@@ -152,6 +152,12 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **SET_SETPOINTS turns both targets off in open loop too** (#47). Open loop
+  refused every SET_SETPOINTS, including 0/0, so a controller's "heaters off"
+  frame failed whenever the slice was already in open loop. Two setpoints at
+  or below 0 are off, the state entering open loop leaves (#94), and are now
+  accepted in either mode. A setpoint above 0 is still refused `WRONG_MODE` in
+  open loop, storing neither.
 - **Entering open loop zeroes both setpoints** (#94). Before, they were
   kept, and open loop refuses SET_SETPOINTS (#47), so a controller couldn't
   clear them there; the next switch to closed loop heated toward the old
