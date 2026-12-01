@@ -65,22 +65,23 @@ relay coils and the opto-triac LED, so:
 
 ## Wiring
 
-Cord in, cord out: L, N and PE all pass through the board.
+The board switches L only, as gen2 did. N and PE run from the mains cord to
+the heater cord without passing through the board; the mains case must provide
+that joint and its strain relief.
 
 ```
              mains cord in                      heater cord out
              L ─────────┐                   ┌──────── L ── TCO ── heater ──┐
                         │                   │                              │
    J5  pin 2 "L IN" ────┘   J5 pin 1 "L OUT"┘                              │
-   J6  N (in) ───────────── N (out) ───────────────────────────────────────┘
-   J7  PE (in) ──────────── PE (out) ─────── heater sheath / frame
+             N ───────────────── (in the case) ────────── N ───────────────┘
+             PE ──────────────── (in the case) ────────── PE ── heater sheath / frame
 
    J2  TC1 (control)        J3  TC2 (over-temperature, on the heater)
 ```
 
-- **J5, J6, J7:** Phoenix SPT 2,5/2-H-5,0 push-in terminals, 2.5 mm² wire with
-  ferrules. Each 2-position block joins its two poles except J5, which is
-  switched L in and L out.
+- **J5:** Phoenix SPT 2,5/2-H-5,0 push-in terminal, 2.5 mm² wire with
+  ferrules: switched L in and L out.
 - **J2, J3:** thermocouple terminals, type K, + and - as marked.
 - **F1:** 5×20 mm ceramic T15A fuse in clips.
 
@@ -119,7 +120,6 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   IEC 60664-1 at OVC III, PD2, material group III, 250 V (TI SLUP421 Tables
   F.1, F.2 and F.4):
   - 5.6 mm mains to SELV (reinforced);
-  - 3.0 mm PE to L and N (basic);
   - 1.5 mm between other mains nets (functional);
   - 5.6 mm from mains copper to the board edge;
   - 8.1 mm from mains copper to the edge of the mounting hole beside it

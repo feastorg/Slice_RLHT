@@ -4315,145 +4315,6 @@
 			)
 		)
 	)
-	(footprint "KMLib_Connectors:1990973"
-		(layer "F.Cu")
-		(uuid "38c10094-4787-4829-b7c2-e222588c5cfd")
-		(at 188.82 84.1 90)
-		(descr "Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973), push-in PCB terminal block, 2 positions, 5 mm pitch, 2 solder pins per potential 8.2 mm apart, drill 1.2 mm; body 11.4 x 14.4 mm, wire entry on the +Y side, 3.67 mm from the pad-1 row; https://www.phoenixcontact.com/us/products/1990973")
-		(tags "Connector terminal block Phoenix SPT 2,5 push-in 5.0mm")
-		(property "Reference" "J6"
-			(at 2.5 -4.1 0)
-			(layer "F.SilkS")
-			(uuid "4cea241d-ede7-4875-a2ec-48c705468030")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.254)
-				)
-			)
-		)
-		(property "Value" "SPT 2,5/2-H-5,0 (N)"
-			(at 3.4 5.27 90)
-			(layer "F.Fab")
-			(uuid "bced1ff7-8e94-4363-8bc1-ed8bb245270b")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 90)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "db622bff-a658-46a7-8900-85c50581ea1b")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 90)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "a0278478-3f4c-4f8e-8da4-a4a3f7924b2a")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(path "/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea/d103e34d-5d1b-560f-abd4-6369122fcf81")
-		(sheetname "/Mains switch/")
-		(sheetfile "mains.kicad_sch")
-		(attr through_hole)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_rect
-			(start -2.41 -10.84)
-			(end 9.21 3.78)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "374c6800-7a66-42ab-a93d-7a559fabe097")
-		)
-		(fp_rect
-			(start -2.8 -11.23)
-			(end 9.6 4.17)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "e3ff536e-80a0-47aa-af96-b76cacaf7f95")
-		)
-		(fp_rect
-			(start -2.3 -10.73)
-			(end 9.1 3.67)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.Fab")
-			(uuid "01b9b47f-2f87-466d-b86c-749ae152c5e0")
-		)
-		(fp_text user "${REFERENCE}"
-			(at 3.4 -4.1 180)
-			(layer "F.Fab")
-			(uuid "231c1e09-2f86-46bd-919b-f20e1fee3b4e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(pad "1" thru_hole circle
-			(at 0 -8.2 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_N")
-			(uuid "1c7f7cba-1859-4231-9c9b-e58dce4252ca")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_N")
-			(uuid "ab65d79b-5865-4042-9946-a6b70bd62f53")
-		)
-		(pad "2" thru_hole circle
-			(at 5 -8.2 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_N")
-			(uuid "10c6de85-f598-40a0-aa58-0fb37a696ff4")
-		)
-		(pad "2" thru_hole circle
-			(at 5 0 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_N")
-			(uuid "0fc59cd2-ffcb-460c-b4b4-a2a082e025cc")
-		)
-		(embedded_fonts no)
-	)
 	(footprint "Relay_THT:Relay_SPST_Omron_G2RL-1A-E"
 		(layer "F.Cu")
 		(uuid "3d1fb5c9-c48f-4cb4-8ff3-51ff8843ea78")
@@ -4752,7 +4613,7 @@
 			(drill 1.3)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/Mains switch/AC_L_FUSED")
+			(net "/Mains switch/AC_SW")
 			(uuid "b12ca9f0-f886-4d92-a550-89dfdf610ea2")
 		)
 		(pad "13" thru_hole circle
@@ -4761,7 +4622,7 @@
 			(drill 1.3)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/Mains switch/AC_L_FUSED")
+			(net "/Mains switch/AC_SW")
 			(uuid "d4a5438f-bb45-4f9e-bc94-c70cc9a2a543")
 		)
 		(pad "14" thru_hole circle
@@ -4770,7 +4631,7 @@
 			(drill 1.3)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/Mains switch/AC_SW")
+			(net "/Mains switch/AC_L_FUSED")
 			(uuid "26a77a3d-57c1-48a7-83c0-2712060db78b")
 		)
 		(pad "14" thru_hole circle
@@ -4779,7 +4640,7 @@
 			(drill 1.3)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
-			(net "/Mains switch/AC_SW")
+			(net "/Mains switch/AC_L_FUSED")
 			(uuid "cc55b4ca-009d-4868-ad07-cc61bbdf698c")
 		)
 		(pad "A1" thru_hole rect
@@ -10813,145 +10674,6 @@
 				(xyz 0 0 0)
 			)
 		)
-	)
-	(footprint "KMLib_Connectors:1990973"
-		(layer "F.Cu")
-		(uuid "a4ad8fcc-5f49-472c-b963-ce9bdc06f59d")
-		(at 188.82 106.6 90)
-		(descr "Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973), push-in PCB terminal block, 2 positions, 5 mm pitch, 2 solder pins per potential 8.2 mm apart, drill 1.2 mm; body 11.4 x 14.4 mm, wire entry on the +Y side, 3.67 mm from the pad-1 row; https://www.phoenixcontact.com/us/products/1990973")
-		(tags "Connector terminal block Phoenix SPT 2,5 push-in 5.0mm")
-		(property "Reference" "J7"
-			(at 10.562 -3.53 0)
-			(layer "F.SilkS")
-			(uuid "3938e84e-7e11-4f42-947b-e4ce46ec398e")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.254)
-				)
-			)
-		)
-		(property "Value" "SPT 2,5/2-H-5,0 (PE)"
-			(at 3.4 5.27 90)
-			(layer "F.Fab")
-			(uuid "6025c636-8af5-4fc9-9b66-34855ba0f480")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 90)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "efc3ec01-116c-48af-9cb8-ee51d7e0b36a")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 90)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "742c984d-426b-450b-b2b1-9f67f1036aed")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(path "/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea/59356b74-232a-5bed-8e98-d5b7a94f53b3")
-		(sheetname "/Mains switch/")
-		(sheetfile "mains.kicad_sch")
-		(attr through_hole)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_rect
-			(start -2.41 -10.84)
-			(end 9.21 3.78)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "7bef581a-776e-4f15-90ef-82d6a6d8d4f1")
-		)
-		(fp_rect
-			(start -2.8 -11.23)
-			(end 9.6 4.17)
-			(stroke
-				(width 0.05)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.CrtYd")
-			(uuid "cd528ef3-f03c-423c-a721-c481178b4e48")
-		)
-		(fp_rect
-			(start -2.3 -10.73)
-			(end 9.1 3.67)
-			(stroke
-				(width 0.1)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.Fab")
-			(uuid "63cb7522-60b0-4d34-ac02-2513a90043bd")
-		)
-		(fp_text user "${REFERENCE}"
-			(at 3.4 -4.1 180)
-			(layer "F.Fab")
-			(uuid "e7a64ae0-e2a6-4688-9145-8b9393823ae3")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(pad "1" thru_hole circle
-			(at 0 -8.2 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_PE")
-			(uuid "55f208c5-612f-4fea-8dd6-d55d8a0c17ff")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_PE")
-			(uuid "d1b0b8c8-0d96-4bef-a044-6dcffae20619")
-		)
-		(pad "2" thru_hole circle
-			(at 5 -8.2 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_PE")
-			(uuid "86730295-a06f-4c3e-a143-2b1ae4861869")
-		)
-		(pad "2" thru_hole circle
-			(at 5 0 90)
-			(size 2.4 2.4)
-			(drill 1.2)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "/Mains switch/AC_PE")
-			(uuid "2e8e3cac-7d8e-4a56-99db-834a75f741a4")
-		)
-		(embedded_fonts no)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23"
 		(layer "F.Cu")
@@ -25984,40 +25706,6 @@
 		)
 	)
 	(zone
-		(net "/Mains switch/AC_PE")
-		(layer "F.Cu")
-		(uuid "b406a43e-04fb-52a4-8769-e7fd37968c82")
-		(hatch edge 0.5)
-		(priority 2)
-		(connect_pads yes
-			(clearance 0.5)
-		)
-		(min_thickness 0.25)
-		(fill yes
-			(thermal_gap 0.4)
-			(thermal_bridge_width 0.5)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 179.6 100.2) (xy 190.2 100.2) (xy 190.2 107.6) (xy 179.6 107.6)
-			)
-		)
-		(filled_polygon
-			(layer "F.Cu")
-			(pts
-				(xy 190.093106 100.205023) (xy 190.108104 100.209427) (xy 190.166855 100.247172) (xy 190.168042 100.248541)
-				(xy 190.195518 100.303402) (xy 190.197163 100.31096) (xy 190.2 100.337331) (xy 190.2 107.45817)
-				(xy 190.194975 107.493114) (xy 190.19057 107.508112) (xy 190.152827 107.566855) (xy 190.151458 107.568042)
-				(xy 190.096597 107.595518) (xy 190.089039 107.597163) (xy 190.062668 107.6) (xy 179.74183 107.6)
-				(xy 179.706889 107.594975) (xy 179.69189 107.59057) (xy 179.633144 107.552827) (xy 179.631957 107.551458)
-				(xy 179.604477 107.496583) (xy 179.602832 107.489021) (xy 179.6 107.462668) (xy 179.6 100.341829)
-				(xy 179.605023 100.306893) (xy 179.609427 100.291895) (xy 179.647172 100.233144) (xy 179.648541 100.231957)
-				(xy 179.70342 100.204477) (xy 179.710979 100.202833) (xy 179.737332 100.2) (xy 190.05817 100.2)
-			)
-		)
-	)
-	(zone
 		(net "/Mains switch/AC_L_IN")
 		(layer "F.Cu")
 		(uuid "b6f75ca6-bd98-5a7d-bfa1-81234b184e8a")
@@ -26143,36 +25831,6 @@
 				(xy 174.390039 74.816365) (xy 174.412395 74.806982) (xy 174.626627 74.693815) (xy 174.819931 74.547748)
 				(xy 174.872105 74.501277) (xy 175.003957 74.368233) (xy 175.148278 74.173622) (xy 177.838952 69.858389)
 				(xy 177.891125 69.81192) (xy 177.944172 69.8) (xy 190.05817 69.8)
-			)
-		)
-	)
-	(zone
-		(net "/Mains switch/AC_N")
-		(layer "F.Cu")
-		(uuid "c9ec185e-e798-5930-a8f9-5cecd5b17a8b")
-		(hatch edge 0.5)
-		(priority 2)
-		(connect_pads yes
-			(clearance 0.5)
-		)
-		(min_thickness 0.25)
-		(fill yes
-			(thermal_gap 0.4)
-			(thermal_bridge_width 0.5)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 179.2 77.6) (xy 190.2 77.6) (xy 190.2 85.6) (xy 179.2 85.6)
-			)
-		)
-		(filled_polygon
-			(layer "F.Cu")
-			(pts
-				(xy 190.143039 77.619685) (xy 190.188794 77.672489) (xy 190.2 77.724) (xy 190.2 85.476) (xy 190.180315 85.543039)
-				(xy 190.127511 85.588794) (xy 190.076 85.6) (xy 179.324 85.6) (xy 179.256961 85.580315) (xy 179.211206 85.527511)
-				(xy 179.2 85.476) (xy 179.2 77.724) (xy 179.219685 77.656961) (xy 179.272489 77.611206) (xy 179.324 77.6)
-				(xy 190.076 77.6)
 			)
 		)
 	)
@@ -26415,68 +26073,6 @@
 				(xy 174.390039 74.816365) (xy 174.412395 74.806982) (xy 174.626627 74.693815) (xy 174.819931 74.547748)
 				(xy 174.872105 74.501277) (xy 175.003957 74.368233) (xy 175.148278 74.173622) (xy 177.838952 69.858389)
 				(xy 177.891125 69.81192) (xy 177.944172 69.8) (xy 190.05817 69.8)
-			)
-		)
-	)
-	(zone
-		(net "/Mains switch/AC_N")
-		(layer "B.Cu")
-		(uuid "1053f36b-d673-5a02-9135-d51f8b01038c")
-		(hatch edge 0.5)
-		(priority 2)
-		(connect_pads yes
-			(clearance 0.5)
-		)
-		(min_thickness 0.25)
-		(fill yes
-			(thermal_gap 0.4)
-			(thermal_bridge_width 0.5)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 179.2 77.6) (xy 190.2 77.6) (xy 190.2 85.6) (xy 179.2 85.6)
-			)
-		)
-		(filled_polygon
-			(layer "B.Cu")
-			(pts
-				(xy 190.143039 77.619685) (xy 190.188794 77.672489) (xy 190.2 77.724) (xy 190.2 85.476) (xy 190.180315 85.543039)
-				(xy 190.127511 85.588794) (xy 190.076 85.6) (xy 185.096693 85.6) (xy 185.049241 85.590561) (xy 184.97434 85.559536)
-				(xy 184.828322 85.499053) (xy 184.828315 85.499051) (xy 184.828313 85.49905) (xy 184.58134 85.432874)
-				(xy 184.525007 85.425457) (xy 184.32785 85.3995) (xy 184.327843 85.3995) (xy 179.324 85.3995) (xy 179.256961 85.379815)
-				(xy 179.211206 85.327011) (xy 179.2 85.2755) (xy 179.2 77.724) (xy 179.219685 77.656961) (xy 179.272489 77.611206)
-				(xy 179.324 77.6) (xy 190.076 77.6)
-			)
-		)
-	)
-	(zone
-		(net "/Mains switch/AC_PE")
-		(layer "B.Cu")
-		(uuid "1b784e34-a47c-5998-af74-ce57240d3232")
-		(hatch edge 0.5)
-		(priority 2)
-		(connect_pads yes
-			(clearance 0.5)
-		)
-		(min_thickness 0.25)
-		(fill yes
-			(thermal_gap 0.4)
-			(thermal_bridge_width 0.5)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 179.6 100.2) (xy 190.2 100.2) (xy 190.2 107.6) (xy 179.6 107.6)
-			)
-		)
-		(filled_polygon
-			(layer "B.Cu")
-			(pts
-				(xy 190.143039 100.219685) (xy 190.188794 100.272489) (xy 190.2 100.324) (xy 190.2 107.476) (xy 190.180315 107.543039)
-				(xy 190.127511 107.588794) (xy 190.076 107.6) (xy 179.724 107.6) (xy 179.656961 107.580315) (xy 179.611206 107.527511)
-				(xy 179.6 107.476) (xy 179.6 100.324) (xy 179.619685 100.256961) (xy 179.672489 100.211206) (xy 179.724 100.2)
-				(xy 190.076 100.2)
 			)
 		)
 	)

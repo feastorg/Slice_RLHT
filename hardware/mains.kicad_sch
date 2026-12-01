@@ -3370,18 +3370,6 @@
 		(color 0 0 0 0)
 		(uuid "0d0113ee-a574-582a-a122-6f9958ff1557")
 	)
-	(junction
-		(at 355.6 154.94)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "201808c8-f208-52dc-9f72-8606bbc28164")
-	)
-	(junction
-		(at 355.6 175.26)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "d6dd1cb0-8d1b-52d0-87de-ba1374922ea1")
-	)
 	(no_connect
 		(at 180.34 142.24)
 		(uuid "23580dfd-8351-5f3e-87ff-8a86238a5e4e")
@@ -3654,17 +3642,6 @@
 			(color 160 32 240 1)
 		)
 		(uuid "1b67d16f-0ce1-52f6-8175-db59eda918ee")
-	)
-	(wire
-		(pts
-			(xy 193.04 93.98) (xy 193.04 81.28)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 160 32 240 1)
-		)
-		(uuid "fd56103b-0c03-5139-9ce6-65d596ed9afd")
 	)
 	(wire
 		(pts
@@ -3965,17 +3942,6 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 109.22) (xy 190.5 120.65)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 160 32 240 1)
-		)
-		(uuid "5e7d9578-33df-575e-bd94-9c016874f6d3")
-	)
-	(wire
-		(pts
 			(xy 190.5 128.27) (xy 190.5 132.08)
 		)
 		(stroke
@@ -4017,94 +3983,6 @@
 			(color 160 32 240 1)
 		)
 		(uuid "a7fc5bb6-8879-5064-9277-eddca5e5a99e")
-	)
-	(wire
-		(pts
-			(xy 360.68 152.4) (xy 355.6 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 132 132 132 1)
-		)
-		(uuid "e19053bb-754a-55ea-8416-ff2e1d550180")
-	)
-	(wire
-		(pts
-			(xy 355.6 152.4) (xy 355.6 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 132 132 132 1)
-		)
-		(uuid "ddb33d98-b1d5-5540-b7fc-b4f5050fb58c")
-	)
-	(wire
-		(pts
-			(xy 355.6 154.94) (xy 360.68 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 132 132 132 1)
-		)
-		(uuid "df1e84e0-5424-5a29-99d3-a2811dd120d3")
-	)
-	(wire
-		(pts
-			(xy 355.6 154.94) (xy 345.44 154.94)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 132 132 132 1)
-		)
-		(uuid "287804cc-3489-5301-bf49-68d937b4df22")
-	)
-	(wire
-		(pts
-			(xy 360.68 172.72) (xy 355.6 172.72)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 0 140 0 1)
-		)
-		(uuid "390903d5-b16a-5e40-b6d0-14735aa4559a")
-	)
-	(wire
-		(pts
-			(xy 355.6 172.72) (xy 355.6 175.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 0 140 0 1)
-		)
-		(uuid "367dba1b-8e44-5b26-9a8f-7b4e33d4ee90")
-	)
-	(wire
-		(pts
-			(xy 355.6 175.26) (xy 360.68 175.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 0 140 0 1)
-		)
-		(uuid "74d281e3-bdb7-563b-a28f-c040f6e5d0fa")
-	)
-	(wire
-		(pts
-			(xy 355.6 175.26) (xy 345.44 175.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-			(color 0 140 0 1)
-		)
-		(uuid "4aed17b1-834a-5450-aa58-83ec531c51a0")
 	)
 	(rectangle
 		(start 15.24 20.32)
@@ -4152,7 +4030,7 @@
 		)
 		(uuid "b09d91f6-f766-54e7-b288-3e904efec949")
 	)
-	(text "Mains (L, N, PE)"
+	(text "Mains (L)"
 		(exclude_from_sim no)
 		(at 302.895 23.32 0)
 		(effects
@@ -4442,37 +4320,6 @@
 			(justify left)
 		)
 		(uuid "7b9b36c9-3bd7-5222-b5a7-af9d6d55f8f3")
-	)
-	(label "AC_N"
-		(at 345.44 154.94 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "67b1befa-5113-5fdc-a0cd-dbe6596eea61")
-	)
-	(label "AC_PE"
-		(at 345.44 175.26 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "492753ce-1584-57a5-ad97-a06de157a8b2")
-	)
-	(text "Cord in, cord out: J6 joins N in and N out, J7 joins PE in and PE out.\nNothing else on the board connects to N or PE.\nPE stays >= 3.0 mm from L and N copper (basic insulation)."
-		(exclude_from_sim no)
-		(at 226.06 160.02 0)
-		(effects
-			(font
-				(size 1 1)
-			)
-			(justify left)
-		)
-		(uuid "adc5f151-7d65-5e8a-baa5-506285f296e9")
 	)
 	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks; K_B carries the load while on;\nK_S opens on E-stop or fault. RV1 (710 V at 25 A, TDK SIOV 2018-03 p10)\nclamps across the pair: every switching part is rated 800 V.\nMains copper: 2 oz, >= 4 mm on both layers. 1.5 mm between mains nets,\n5.6 mm to SELV (8 mm barrier), 8.1 mm from H3."
 		(exclude_from_sim no)
@@ -7257,167 +7104,55 @@
 			)
 		)
 	)
-	(symbol
-		(lib_id "KMLib_Connectors:1990973")
-		(at 360.68 152.4 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "d103e34d-5d1b-560f-abd4-6369122fcf81")
-		(property "Reference" "J6"
-			(at 368.3 147.32 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SPT 2,5/2-H-5,0 (N)"
-			(at 368.3 160.02 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "KMLib_Connectors:1990973"
-			(at 360.68 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 360.68 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 360.68 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "ebb42fa2-51e9-5702-9bac-880018d5552a")
-		)
-		(pin "2"
-			(uuid "4a12ab00-9346-5c87-b7d0-12cbae67d5ee")
-		)
-		(instances
-			(project "BREAD_Slice"
-				(path "/66043bca-a260-4915-9fce-8a51d324c687/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea"
-					(reference "J6")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "KMLib_Connectors:1990973")
-		(at 360.68 172.72 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "59356b74-232a-5bed-8e98-d5b7a94f53b3")
-		(property "Reference" "J7"
-			(at 368.3 167.64 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "SPT 2,5/2-H-5,0 (PE)"
-			(at 368.3 180.34 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "KMLib_Connectors:1990973"
-			(at 360.68 172.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 360.68 172.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 360.68 172.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "d1344911-dc4c-50a6-a39e-5e10201c4a90")
-		)
-		(pin "2"
-			(uuid "b8f9f538-a1d7-5973-8b7a-bd9a48093757")
-		)
-		(instances
-			(project "BREAD_Slice"
-				(path "/66043bca-a260-4915-9fce-8a51d324c687/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea"
-					(reference "J7")
-					(unit 1)
-				)
-			)
-		)
-	)
 	(embedded_fonts no)
+	(wire
+		(pts
+			(xy 190.5 109.22) (xy 190.5 113.03)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dbf70846-13cb-49ae-bc75-75e4597a3b80")
+	)
+	(label "AC_SW"
+		(at 190.5 113.03 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "dcb7a553-1702-49df-a296-5107fcf52827")
+	)
+	(wire
+		(pts
+			(xy 190.5 116.84) (xy 190.5 120.65)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f92c858b-61e0-499a-b251-42bbf0f1e717")
+	)
+	(wire
+		(pts
+			(xy 193.04 93.98) (xy 193.04 90.17)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bcc585b5-6360-4b2b-93a0-b55b629f5143")
+	)
+	(label "AC_L_FUSED"
+		(at 193.04 90.17 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "3da34fab-3445-430d-adbb-d6492acc65cf")
+	)
 )

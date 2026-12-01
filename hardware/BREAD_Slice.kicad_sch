@@ -362,7 +362,7 @@
 		)
 		(uuid "0548a37f-fe79-5e28-9299-e3605f79a3ac")
 	)
-	(text "Mains wiring, ratings and the required external thermal cutoff: see README.\nMains spacing on the board: 5.6 mm to SELV (8 mm barrier), 1.5 mm between mains nets,\n3.0 mm PE to L/N, 8.1 mm from H3; checked by hardware/BREAD_Slice.kicad_dru."
+	(text "Mains wiring, ratings and the required external thermal cutoff: see README.\nMains spacing on the board: 5.6 mm to SELV (8 mm barrier), 1.5 mm between mains nets,\n5.6 mm to the board edge, 8.1 mm from H3's hole edge;\nchecked by hardware/BREAD_Slice.kicad_dru. L only: N and PE do not reach the board."
 		(exclude_from_sim no)
 		(at 30.48 160.02 0)
 		(effects
