@@ -3974,7 +3974,7 @@
 	)
 	(polyline
 		(pts
-			(xy 66.04 194.31) (xy 66.04 13.97)
+			(xy 68.58 194.31) (xy 68.58 13.97)
 		)
 		(stroke
 			(width 0)
@@ -4054,7 +4054,7 @@
 	)
 	(polyline
 		(pts
-			(xy 66.04 13.97) (xy 13.97 13.97)
+			(xy 68.58 13.97) (xy 13.97 13.97)
 		)
 		(stroke
 			(width 0)
@@ -4344,7 +4344,7 @@
 	)
 	(polyline
 		(pts
-			(xy 13.97 194.31) (xy 66.04 194.31)
+			(xy 13.97 194.31) (xy 68.58 194.31)
 		)
 		(stroke
 			(width 0)
@@ -4434,7 +4434,7 @@
 	)
 	(polyline
 		(pts
-			(xy 64.77 17.78) (xy 15.24 17.78)
+			(xy 67.31 17.78) (xy 15.24 17.78)
 		)
 		(stroke
 			(width 0)
@@ -4674,7 +4674,7 @@
 	)
 	(polyline
 		(pts
-			(xy 64.77 193.04) (xy 64.77 17.78)
+			(xy 67.31 193.04) (xy 67.31 17.78)
 		)
 		(stroke
 			(width 0)
@@ -4854,7 +4854,7 @@
 	)
 	(polyline
 		(pts
-			(xy 15.24 193.04) (xy 64.77 193.04)
+			(xy 15.24 193.04) (xy 67.31 193.04)
 		)
 		(stroke
 			(width 0)
@@ -5014,7 +5014,7 @@
 	)
 	(wire
 		(pts
-			(xy 53.34 167.64) (xy 62.23 167.64)
+			(xy 53.34 167.64) (xy 66.04 167.64)
 		)
 		(stroke
 			(width 0)
@@ -5084,7 +5084,7 @@
 	)
 	(wire
 		(pts
-			(xy 62.23 165.1) (xy 53.34 165.1)
+			(xy 66.04 165.1) (xy 53.34 165.1)
 		)
 		(stroke
 			(width 0)
@@ -5363,7 +5363,7 @@
 		(uuid "b5213b5c-c072-4d79-9a1b-3c26b6fc924c")
 	)
 	(label "I2C_DAT"
-		(at 62.23 165.1 180)
+		(at 66.04 165.1 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5393,7 +5393,7 @@
 		(uuid "cbbd7d28-4e88-4f59-9c9f-a15173f3ffb2")
 	)
 	(label "I2C_TC_CLK"
-		(at 62.23 167.64 180)
+		(at 66.04 167.64 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -6082,6 +6082,7 @@
 		)
 		(property "Datasheet" "http://www.mouser.com/pdfdocs/Gravitech_Arduino_Nano3_0.pdf"
 			(at 40.64 154.94 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -9629,6 +9630,7 @@
 		)
 		(property "Datasheet" "https://cdn.sparkfun.com/datasheets/BreakoutBoards/WS2812B.pdf"
 			(at 48.26 68.58 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
