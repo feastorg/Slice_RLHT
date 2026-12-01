@@ -1,0 +1,38 @@
+(version 1)
+
+# Mains spacing for the G3 AC heater slice (one channel, 240 VAC).
+# IEC 60664-1 at OVC III, PD2, material group III, 250 V, read through
+# TI SLUP421 Tables F.1, F.2 and F.4:
+#   reinforced, mains to SELV  5.6 mm (clearance and creepage)
+#   basic, PE to L and N       3.0 mm clearance (F.2, 4 kV)
+#   functional, within mains   1.5 mm
+# The 8 mm copper-free barrier is a rule area in the board; these rules
+# check every pair of items on both layers.
+# Mains nets are the "Mains" netclass: /Mains switch/AC_* (mains.kicad_sch).
+
+(rule "mains to SELV clearance"
+	(constraint clearance (min 5.6mm))
+	(condition "A.NetClass == 'Mains' && B.NetClass != 'Mains' && B.NetName != '' && B.NetName != 'unconnected-*'"))
+
+(rule "mains to SELV creepage"
+	(constraint creepage (min 5.6mm))
+	(condition "A.NetClass == 'Mains' && B.NetClass != 'Mains' && B.NetName != '' && B.NetName != 'unconnected-*'"))
+
+(rule "mains functional"
+	(constraint clearance (min 1.5mm))
+	(condition "A.NetClass == 'Mains' && B.NetClass == 'Mains'"))
+
+(rule "PE to L and N"
+	(constraint clearance (min 3.0mm))
+	(condition "A.NetName == '/Mains switch/AC_PE' && B.NetClass == 'Mains'"))
+
+# SFH620A LED pins: AC_SNS3 sits one LED forward voltage (about 1.2 V) from
+# AC_L_OUT, and the DIP-4 pin pitch fixes the gap at 0.94 mm.
+(rule "SFH620A LED pin pitch"
+	(constraint clearance (min 0.9mm))
+	(condition "A.NetName == '/Mains switch/AC_SNS3' && B.NetName == '/Mains switch/AC_L_OUT'"))
+
+# Mains copper to the board edge.
+(rule "mains to edge"
+	(constraint edge_clearance (min 2.0mm))
+	(condition "A.NetClass == 'Mains'"))
