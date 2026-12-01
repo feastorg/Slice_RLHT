@@ -2,7 +2,7 @@
 schema_version: '2.0'
 id: slice-rlht
 name: Relay Heater Controller
-summary: Dual-channel relay heater controller with thermocouple feedback and PID.
+summary: Single-channel AC heater controller (10 A, 240 VAC) with thermocouple feedback and PID.
 category: integrated
 status: development
 hardware:
@@ -12,6 +12,7 @@ hardware:
     layers: 2
     dimensions: 70mm x 100mm
     thickness: 1.6mm
+    copper_weight: 2oz
   mounting:
     pattern: slice-S-v0
   mcu:
@@ -24,5 +25,7 @@ metadata:
   - heater-control
   - thermocouple
   - relay
+  - triac
+  - mains
   - pid
   - temperature
