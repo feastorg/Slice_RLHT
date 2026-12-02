@@ -386,6 +386,7 @@
 		(uuid "686fead8-1991-5859-be66-8c2402a6e64d")
 		(property "Reference" "#SYM1"
 			(at 270.51 173.355 0)
+			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects

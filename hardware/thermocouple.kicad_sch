@@ -1381,7 +1381,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
 		(property "Value" "TC"
@@ -1392,7 +1392,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
 		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MPT-0,5-2-2.54_1x02_P2.54mm_Horizontal"
@@ -1459,7 +1459,7 @@
 		(dnp no)
 		(uuid "b1bd5fd1-4106-5872-83c8-130aa9a47408")
 		(property "Reference" "C7"
-			(at 110.49 87.63 0)
+			(at 110.49 88 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -1470,7 +1470,7 @@
 			)
 		)
 		(property "Value" "10nF"
-			(at 110.49 90.17 0)
+			(at 110.49 89.9 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
