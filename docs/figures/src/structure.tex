@@ -3,14 +3,14 @@
 \usepackage{rlht-fig}
 \begin{document}
 \begin{tikzpicture}[font=\small]
-  \node[blk] (c) at (0,0) {BREAD\\controller};
-  \node[blk, right=1.3cm of c] (h) {CRUMBS\\handlers};
-  \node[blk, right=1.1cm of h] (s) {shared\\state};
-  \node[blk, right=1.6cm of s] (l) {main\\loop};
-  \node[blk, right=1.1cm of l] (r) {relays,\\heaters};
-  \node[blk, below=0.9cm of l] (tc) {MAX6675 $\times 2$};
-  \node[blk, above=0.9cm of l] (e) {e-stop};
-  \node[draw, dashed, figGrey, inner sep=8pt, fit=(h) (s) (l)] (mcu) {};
+  \node[ext] (c) at (0,0) {BREAD\\controller};
+  \node[ctrl, right=1.3cm of c] (h) {CRUMBS\\handlers};
+  \node[ctrl, right=1.1cm of h] (s) {shared\\state};
+  \node[ctrl, right=1.6cm of s] (l) {main\\loop};
+  \node[plant, right=1.1cm of l] (r) {relays,\\heaters};
+  \node[sens, below=0.9cm of l] (tc) {MAX6675 $\times 2$};
+  \node[guard, above=0.9cm of l] (e) {e-stop};
+  \node[region, fit=(h) (s) (l)] (mcu) {};
   \node[font=\scriptsize, text=figGrey, anchor=south west] at (mcu.north west) {Nano / Nano Every};
 
   \draw[<->, thick] (c) -- node[pm, above] {I$^2$C} (h);
@@ -18,6 +18,6 @@
   \draw[<->, thick] (s) -- node[pm, above] {snapshot} (l);
   \draw[sig] (l) -- (r);
   \draw[sig] (tc) -- node[pm, right] {SPI} (l);
-  \draw[sig] (e) -- (l);
+  \draw[->, thick, draw=grdLine] (e) -- (l);
 \end{tikzpicture}
 \end{document}
