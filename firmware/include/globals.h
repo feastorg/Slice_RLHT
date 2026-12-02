@@ -48,6 +48,10 @@ struct Timing
     unsigned long lastSerialPrint;
     unsigned long relay1Start;
     unsigned long relay2Start;
+    // Set when a relay turns from on to off within its current period; it
+    // stays off until the next period starts.
+    bool relay1OffInPeriod;
+    bool relay2OffInPeriod;
 };
 
 extern RLHT_SLICE slice;
@@ -101,7 +105,8 @@ extern volatile bool tcSelectChanged2;
 void checkHeaterFaults();
 void relayControlLogic();
 void setRelayPeriod(uint8_t relayId, uint16_t periodMs);
-void actuateRelay(uint8_t relayPin, unsigned long &relayStart, unsigned long relayPeriod, unsigned long relayOnTime, bool &relayState);
+void actuateRelay(uint8_t relayPin, unsigned long &relayStart, bool &offInPeriod, unsigned long relayPeriod,
+                  unsigned long relayOnTime, bool &relayState);
 void serialCommands();
 void printSliceState(Print &out);
 void printSerialOutput();
