@@ -882,9 +882,12 @@ void actuateRelay(uint8_t relayPin, unsigned long &relayStart, bool &offInPeriod
         return;
     }
 
+    // Move to the current period, whole periods at a time: after a stall
+    // longer than one period, a single step would leave the elapsed time past
+    // the period and read a full on-time as off.
     if (currentTime - relayStart >= relayPeriod)
     {
-        relayStart += relayPeriod;
+        relayStart += ((currentTime - relayStart) / relayPeriod) * relayPeriod;
         offInPeriod = false;
     }
 

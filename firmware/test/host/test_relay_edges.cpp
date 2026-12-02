@@ -127,6 +127,20 @@ int main()
     (void)run_edges(100);
     host_check("cut to 40 % at 5.6 s: off at once", !relay1());
 
+    // A loop stall longer than a period: at 100 % the relay stays on, with no
+    // off-and-on when the loop resumes.
+    send_periods(1000, 1000);
+    (void)host_read_ack();
+    send_duty(100);
+    (void)run_edges(3000);
+    host_check("100 % at a 1 s period: on", relay1());
+    host_now += 2500; // the loop stalls for 2.5 periods
+    const int stall = run_edges(1000);
+    host_check("after a 2.5-period stall at 100 %, no edges", stall == 0 && relay1());
+    send_periods(10000, 10000);
+    (void)host_read_ack();
+    (void)run_edges(20);
+
     // Off throughout at 0 %.
     send_duty(0);
     to_period_start();
