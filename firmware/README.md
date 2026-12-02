@@ -24,7 +24,7 @@ At 115200 baud, one command per line. `HELP` (or `?`) lists them.
 | `R1TEMP=<C>`, `R2TEMP=<C>` | Setpoint, closed loop, 0 to `RLHT_SETPOINT_MAX_C` (500); 0 is off |
 | `R1TIME=<ms>`, `R2TIME=<ms>` | On-time per period, open loop |
 | `R1TC=1/2`, `R2TC=1/2` | Thermocouple feeding each heater; ignored while that heater heats in closed loop |
-| `R1KP=`, `R1KI=`, `R1KD=` (and `R2…`) | PID gains |
+| `R1KP=`, `R1KI=`, `R1KD=` (and `R2…`) | PID gains, in the heater's current units: ms (kp ms/C, ki ms/(C s), kd ms s/C), or % of the period after `SET_PID_PCT` |
 | `R1PERIOD=<ms>`, `R2PERIOD=<ms>` | Relay period, 100-10000 ms |
 | `WDOG=<ms>` | Arm the command watchdog, or disarm it with 0 |
 | `WDCLEAR` | Clear a latched watchdog trip |
@@ -106,6 +106,20 @@ GET_CAPS advertises `RLHT_CAP_FAULTS`.
 A firmware check supplements an independent thermal cutoff; it does not
 replace one.
 
+## PID gains
+
+The PID's output is the relay on-time, 0 to the relay period. `SET_PID`
+takes gains in ms of on-time: kp in ms per C of error, ki in ms per (C s),
+kd in ms s per C. On a long period those are a small share of it: the x1000
+form's largest kp, 65.535, is 0.66 % of a 10 s period per C.
+
+`SET_PID_PCT` (`RLHT_CAP_PID_PERCENT`, bread-crumbs-contracts 0.16.0) takes them in
+percent of the period instead, six u16 gains x100 (0 to 655.35): kp in % per
+C, ki in % per (C s), kd in % s per C. They are kept in percent and converted
+to ms at the period each heater is running, again after `SET_PERIODS`, so a
+gain is the same share of the period at any period. Whichever of the two was
+sent last sets the gains.
+
 ## Refused commands
 
 A SET the firmware does not act on in full is refused with
@@ -116,7 +130,7 @@ from bread-crumbs-contracts `bread_refuse.h`. GET_CAPS advertises
 
 | Reason | When |
 | --- | --- |
-| `BREAD_REFUSE_MALFORMED` | the payload does not unpack; SET_PID is not 6 bytes (u8 gains x10) or 12 bytes (u16 gains x1000, `RLHT_CAP_PID_X1000`); SET_WATCHDOG lacks its u16; CLEAR_WATCHDOG_TRIP or CLEAR_FAULTS carries a payload |
+| `BREAD_REFUSE_MALFORMED` | the payload does not unpack; SET_PID is not 6 bytes (u8 gains x10) or 12 bytes (u16 gains x1000, `RLHT_CAP_PID_X1000`); SET_PID_PCT is not 12 bytes; SET_WATCHDOG lacks its u16; CLEAR_WATCHDOG_TRIP or CLEAR_FAULTS carries a payload |
 | `BREAD_REFUSE_ESTOP` | SET_MODE, SET_SETPOINTS or SET_OPEN_DUTY while the hardware e-stop is held; this reason wins when a watchdog trip is held too |
 | `BREAD_REFUSE_WATCHDOG_TRIP` | SET_MODE, SET_SETPOINTS or SET_OPEN_DUTY while a trip is held; this reason wins over a latched fault |
 | `BREAD_REFUSE_FAULT` | SET_MODE, SET_SETPOINTS or SET_OPEN_DUTY while a heater fault is latched |

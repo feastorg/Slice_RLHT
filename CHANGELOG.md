@@ -8,6 +8,16 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Added
 
+- **PID gains in percent of the relay period** (`SET_PID_PCT`,
+  `RLHT_CAP_PID_PERCENT`, bread-crumbs-contracts 0.16.0). Six u16 gains x100, 0 to
+  655.35: kp in % per C, ki in % per (C s), kd in % s per C. They are kept in
+  percent and converted to ms at each heater's running period, and again
+  after `SET_PERIODS`. `SET_PID`'s gains are ms of on-time, so its largest
+  kp, 65.535, was 0.66 % of a 10 s period per C. Whichever was sent last sets
+  the gains. Serial `R1KP=` and the like take the heater's current units.
+  `test_pid_percent` checks the conversion at 10 s and 1 s, the rescale on a
+  period change, the switch back to ms, and that the integral stops at the
+  period and falls as soon as the error turns.
 - **SET_PID takes u16 gains x1000** (`RLHT_CAP_PID_X1000`,
   bread-crumbs-contracts#64). A 12-byte SET_PID carries six u16 gains x1000,
   0 to 65.535, beside the 6-byte u8 x10 form (0 to 25.5 in steps of 0.1),
