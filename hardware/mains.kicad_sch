@@ -5301,7 +5301,7 @@
 				)
 			)
 		)
-		(property "Value" "T1635-800G"
+		(property "Value" "T1635T-8G"
 			(at 153.67 78.105 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6967,7 +6967,7 @@
 		)
 		(uuid "7e06e8cb-5d78-4d8d-9a36-991037b8c056")
 	)
-	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks; K_B carries the load while on;\nK_S opens on E-stop or fault. RV1 (710 V at 25 A, TDK SIOV 2018-03 p10)\nclamps across the pair: every switching part is rated 800 V.\nMains copper: 2 oz, >= 4 mm on both layers. 1.5 mm between mains nets,\n5.6 mm to SELV (8 mm barrier), 8.1 mm from H3."
+	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks; K_B carries the load while on;\nK_S opens on E-stop or fault. RV1 (710 V at 25 A, TDK SIOV 2018-03 p10)\nclamps across the pair: every switching part is rated 800 V\n(Q4 T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms, ST DS12734 Rev 1 p2).\nMains copper: 2 oz, >= 4 mm on both layers. 1.5 mm between mains nets,\n5.6 mm to SELV (8 mm barrier), 8.1 mm from H3."
 		(exclude_from_sim no)
 		(at 262.89 38.1 0)
 		(effects

@@ -32,8 +32,9 @@ L_IN -> F1 (T15A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> he
                                 MOV RV1 across the pair
 ```
 
-- **Q4** (ST T1635-800G, zero-crossing drive through a MOC3083 opto-triac)
-  makes and breaks the current, so neither relay contact switches under load.
+- **Q4** (ST T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms; ST DS12734 Rev 1
+  p2), with zero-crossing drive through a MOC3083 opto-triac, makes and breaks
+  the current, so neither relay contact switches under load.
 - **K_B** (Omron G2RL-1A-E, 16 A) closes about 20 ms after the triac and
   carries the current while the heater is on, then opens before the triac
   stops.

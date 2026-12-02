@@ -12287,7 +12287,7 @@
 				)
 			)
 		)
-		(property "Value" "T1635-800G"
+		(property "Value" "T1635T-8G"
 			(at 0 6.65 0)
 			(layer "F.Fab")
 			(uuid "28a2dd65-5d63-4ba0-ad86-e5deb49a1234")
