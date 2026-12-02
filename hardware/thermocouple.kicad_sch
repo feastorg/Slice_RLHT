@@ -1248,7 +1248,7 @@
 		)
 		(uuid "acf6849d-e900-5bd5-8b27-7bc188f0a21b")
 	)
-	(text "MAX31855K at 3.3 V: operating 3.0-3.6 V, abs max 4.0 V (19-5793 Rev 5 p2).\n0.1 uF at VCC and 10 nF across T+/T- (Noise Considerations).\nT- is not grounded. On the board the chip sits within 5 mm of its\nterminal on one ground pour, >= 25 mm from the relays and triac (#86).\nMains heaters need ungrounded-junction probes (README)."
+	(text "MAX31855K at 3.3 V: operating 3.0-3.6 V, abs max 4.0 V (19-5793 Rev 5 p2).\n0.1 uF at VCC and 10 nF across T+/T- (Noise Considerations).\nT- is not grounded. On the board its T pins sit within 3 mm of the\nterminal pins (pad edge to pad edge), on one ground pour, >= 25 mm from the relays and triac (#86).\nMains heaters need ungrounded-junction probes (README)."
 		(exclude_from_sim no)
 		(at 76.2 120.65 0)
 		(effects

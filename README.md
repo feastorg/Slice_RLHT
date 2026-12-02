@@ -34,22 +34,31 @@ L_IN -> F1 (T15A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> he
 
 - **Q4** (ST T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms; ST DS12734 Rev 1
   p2), with zero-crossing drive through a MOC3083 opto-triac, makes and breaks
-  the current, so neither relay contact switches under load.
-- **K_B** (Omron G2RL-1A-E, 16 A) closes about 20 ms after the triac and
-  carries the current while the heater is on, then opens before the triac
-  stops.
+  the current in normal operation, so neither relay contact switches under
+  load. On E-stop or HTR_EN low both relays open together, with the gate drive
+  removed, and a relay contact breaks the load current (G2RL-1A-E: 30,000
+  operations at 16 A 250 VAC resistive, Omron J117-E1-17 p3).
+- **K_B** (Omron G2RL-1A-E, 16 A 250 VAC, J117-E1-17 p2) is energised 20 ms
+  after the triac and closed by 35 ms (operate time 15 ms max, J117-E1-17
+  p3). It carries the current while the heater is on, then opens before the
+  triac stops.
 - **K_S** (Omron G2RL-1A-E) is in series with the pair. It opens on E-stop or on
   a fault, whatever the pair is doing.
-- **RV1** (TDK S10K275) clamps surges across the pair at 710 V, so every
-  switching part is rated 800 V.
+- **RV1** (TDK S10K275) clamps surges across the pair at 710 V at 25 A, which
+  is why Q4 and U8 are rated 800 V (DS12734 p2; MOC3083M/D p3).
 - **U9** (SFH620A AC-input opto) watches the voltage across the pair. It tells
   the firmware whether the pair is open or closed, and whether the heater or
   its thermal cutoff is open.
 
 A hardware limit keeps the triac gate from staying on: the opto-triac LED is
-AC-coupled from the Nano (C15 100 nF into 220 kΩ), so it conducts for 15 to
-35 ms after each rising edge and at most about 45 ms in the worst case, and the
-firmware refreshes the edge while the triac should conduct.
+AC-coupled from the Nano (C15 100 nF into R27 220 kΩ), so Q6 conducts for 15
+to 35 ms after an edge from rest at nominal values, and 13.6 to 44.8 ms with
+tolerances. D7 clamps the gate node to about -0.6 V on each low pulse, so a
+refresh edge rises to about 4.4 V. With C15 -10 % and R27 -1 % (tau 19.6 ms),
+the gate is about 2.6 V after 10 ms, against VGS(th) up to 2.5 V; after 5 ms
+it is about 3.4 V. Q6 conducts for at least 11.1 ms after a refresh edge, so
+the firmware refreshes the edge every 5 ms at most while the triac should
+conduct.
 
 ## E-stop
 
@@ -134,16 +143,26 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   4.13 mm on one external layer for 15 A at a 20 °C rise in 2 oz, and the
   narrowest point of each meets that on one layer. Confirm on the bench. If a
   board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
-- **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, within
-  5 mm of its terminal on a shared ground pour, and at least 25 mm from the
-  relays and the triac (#86). U2, the nearer, is 36.4 mm from the triac's pads
+- **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, with
+  its T pins within 3 mm of the terminal pins (pad edge to pad edge;
+  4.85-5.01 mm centre to centre), on a shared ground pour, and at least 25 mm
+  from the relays and the triac (#86). U2, the nearer, is 36.4 mm from the triac's pads
   and 49.5 mm from K2's (pad edge to pad edge; 38.6 and 52.1 mm from its
-  centre). The AC_L_OUT pour comes within 21.5 mm of U2's pads. The status LED
+  centre). The nearest mains copper to U2 is U9's AC_SNS3 pin at 10.9 mm and
+  the AC_L_OUT sense-tap track at 13.0 mm. The status LED
   (D1) sits 18.7 mm from U3.
 
 Schematic sheets: `nano_bus` (Nano, bus, 5 V supply, level shifters),
 `estop_power` (E-stop interlock, +12V_SW, 3.3 V), `mains` (the switch), and
 `thermocouple` (used twice, TC1 and TC2).
+
+## Open design questions
+
+- Fuse I²t co-ordination with Q4 (95 A²s) is unverified, and a T15A 5×20 fuse
+  likely lets through more.
+- If K_B fails to close, the triac carries the full current continuously
+  (about 11 W at 10 A, beyond its unheatsinked rating), and SENSE cannot tell
+  that from a closed K_B.
 
 ## Board generations
 
@@ -167,8 +186,9 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
 - the hybrid sequencer, run from a 1 ms timer interrupt (#39). Turn on: triac
   LED at t0, K_B coil at t0 + 20 ms, LED off at t0 + 45 ms. Turn off: LED at
   T_on − 40 ms, coil off at T_on − 35 ms, LED off at T_on;
-- refreshing TRIAC_DRV (a short low pulse every 10 ms) while the triac is to
-  conduct, within the hardware gate limit (15 to 45 ms after the last edge);
+- refreshing TRIAC_DRV (a short low pulse every 5 ms at most) while the triac
+  is to conduct, within the hardware gate limit (11 to 45 ms after the last
+  edge);
 - a minimum on and off time of 80 ms, with a sigma-delta remainder carried
   forward;
 - the window period: 1 s or more, default 2 s, with 10 s or more suggested
