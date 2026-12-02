@@ -37,3 +37,4 @@ in bread-infra.
 | 2026-11-01 | [PID timing, the tc-select lock, amber, and the #81 bisect](2026-11-01-pid-tcsel-amber-bisect.md) | `a251158` | gen2 Nano | pass; #81 traced to the loop's masked windows |
 | 2026-12-01 | [Rig reflash for run 1, and the off-setpoint fix](2026-12-01-rig-reflash.md) | `43f4535`, then `c4d0606` (no-rise fault off) | gen1 Nano | pass; `SET_SETPOINTS(0, 0)` accepted in open loop (#97); no heating run |
 | 2026-12-01 | [PID gains in percent of the relay period](2026-12-01-pid-percent-gains.md) | `b65f12c` (no-rise fault off) | gen1 Nano | pass; on-time = kp × error at 10 s and 1 s periods; the integral comes off the period within about 4 s of the setpoint |
+| 2026-12-01 | [Heater pad tuning in percent gains](2026-12-01-pad-tuning.md) | `8be2ca3` (no-rise fault off) | gen1 Nano | complete; kp 50 %/°C, ki 0.5 %/(°C·s) holds 25–40 °C within 0.2 °C mean |
