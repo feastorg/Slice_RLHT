@@ -162,6 +162,17 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **A relay switches at most once on and once off per relay period.** The
+  on-time is recomputed on every thermocouple reading. The relay was on
+  whenever the time elapsed in the period was below the current on-time. At
+  high gain, one reading's step moves the on-time past the elapsed time and
+  back: at kp 50 % per C on a 10 s period, a 0.25 C step moves it 1.25 s. The
+  relay then followed each crossing, two to four clicks where one on and one
+  off were meant, which wears the mechanical relay. Now, once a relay has
+  turned off within a period, it stays off until the next period. A shorter
+  on-time, a hold or a setpoint of 0 still turns it off at once.
+  `test_relay_edges` counts the edges per period with the on-time jittering
+  across the elapsed time. Without the change it sees 4 in a period.
 - **The command watchdog no longer trips while it is being fed**
   (bread-slice-core 0.2.1, feastorg/bread-slice-core#6). The watchdog check read
   `millis()` before masking interrupts, so an I2C stamp landing in between,

@@ -78,15 +78,19 @@ int main()
     host_check("a command drives the relay within the snapshot interval",
                host_pin_level[RELAY1] == LOW && host_now - sent <= RLHT_SNAPSHOT_INTERVAL_MS + 4);
 
-    // Full duty again, then the e-stop: relays low on the next pass.
+    // Full duty again, then the e-stop: relays low on the next pass. Relay 1
+    // turned off in this period, so it comes back on at the next period start
+    // (at most one on and one off per period).
     host_send(RLHT_TYPE_ID, RLHT_OP_SET_OPEN_DUTY, duty100, 2);
     (void)host_read_ack();
-    for (int i = 0; i < 2 * RLHT_SNAPSHOT_INTERVAL_MS; i++)
+    int passes2 = 0;
+    while (host_pin_level[RELAY1] != HIGH && passes2 < 2 * 1000 + 2 * RLHT_SNAPSHOT_INTERVAL_MS)
     {
         loop();
         host_now++;
+        passes2++;
     }
-    host_check("full duty drives relay 1 again", host_pin_level[RELAY1] == HIGH);
+    host_check("full duty drives relay 1 again by the next period", host_pin_level[RELAY1] == HIGH);
     host_estop_level = LOW;
     loop();
     host_check("the e-stop drops relay 1 on the next pass", host_pin_level[RELAY1] == LOW);
