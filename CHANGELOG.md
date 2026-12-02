@@ -162,6 +162,14 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **A period change keeps each heater's duty.** It used to clamp the
+  on-time to the new period and leave the PID's integral in ms. So 50 %
+  open-loop duty at 10 s became 100 % at 1 s. So did `SET_PERIODS` followed
+  by `SET_OPEN_DUTY` before the change applied, because the duty was scaled
+  to the old period. With percent gains, an integral settled near half of
+  10 s stepped the output to full at 1 s. Now the on-time and the integral
+  scale by new/old. `test_period_change` covers both open-loop orders and
+  closed-loop integral and P + I, each way.
 - **The command watchdog no longer trips while it is being fed**
   (bread-slice-core 0.2.1, feastorg/bread-slice-core#6). The watchdog check read
   `millis()` before masking interrupts, so an I2C stamp landing in between,
