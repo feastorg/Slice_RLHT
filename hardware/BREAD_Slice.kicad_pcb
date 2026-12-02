@@ -11473,7 +11473,7 @@
 				)
 			)
 		)
-		(property "Value" "BZT52C24"
+		(property "Value" "BZT52C18"
 			(at 0 2.1 270)
 			(layer "F.Fab")
 			(uuid "72489d53-f42a-4297-b8cc-51b4e41fcd4b")

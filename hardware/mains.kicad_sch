@@ -3634,7 +3634,7 @@
 				)
 			)
 		)
-		(property "Value" "BZT52C24"
+		(property "Value" "BZT52C18"
 			(at 108.0 121.92 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7011,7 +7011,7 @@
 		)
 		(uuid "1ab20d6a-402f-4210-a988-93f5763e3e75")
 	)
-	(text "K_B coil: 12 V, 33.3 mA, 360 ohm (G2RL p2).\nK_S closes whenever +12V_SW is on.\nCoil clamps: 1N4148W + BZT52C24 (24 V),\nrelease 5 ms max (G2RL p2).\nU8 LED: (12 - 1.5) V / 1k = 10.5 mA,\nabove the 5 mA IFT max (MOC3083M/D p3)."
+	(text "K_B coil: 12 V, 33.3 mA, 360 ohm (G2RL p2).\nK_S closes whenever +12V_SW is on.\nCoil clamps: 1N4148W + BZT52C18 (K_S, 18 V)\nor BZT52C24 (K_B, 24 V); release 5 ms max (G2RL p2).\nU8 LED: (12 - 1.5) V / 1k = 10.5 mA,\nabove the 5 mA IFT max (MOC3083M/D p3)."
 		(exclude_from_sim no)
 		(at 262.89 119.38 0)
 		(effects
