@@ -162,6 +162,13 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **The command watchdog no longer trips while it is being fed**
+  (bread-slice-core 0.2.1, feastorg/bread-slice-core#6). The watchdog check read
+  `millis()` before masking interrupts, so an I2C stamp landing in between,
+  just after a millisecond tick, read as about 49 days elapsed and tripped
+  it. A board polled every 2.5 s with a 10 s lease latched such a trip
+  after 29 min idle. The firmware's own code is unchanged; the fix is in
+  bread-slice-core.
 - **SET_SETPOINTS turns both targets off in open loop too** (#47). Open loop
   refused every SET_SETPOINTS, including 0/0, so a controller's "heaters off"
   frame failed whenever the slice was already in open loop. Two setpoints at
