@@ -108,6 +108,13 @@ replace one.
 
 ## PID gains
 
+Each relay is time-proportioned: in every period it is on from the start
+for the on-time, then off. It switches at most once on and once off per
+period. Once it has turned off within a period, it stays off until the next
+period starts, even if the on-time rises meanwhile. A shorter on-time, a hold
+or a setpoint of 0 turns it off at once. A relay off since the period
+started can still turn on when its on-time rises past the elapsed time.
+
 The PID's output is the relay on-time, 0 to the relay period. `SET_PID`
 takes gains in ms of on-time: kp in ms per C of error, ki in ms per (C s),
 kd in ms s per C. On a long period those are a small share of it: the x1000

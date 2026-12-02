@@ -852,13 +852,26 @@ void relayControlLogic()
         takeSnapshot();
     }
 
-    actuateRelay(RELAY1, timing.relay1Start, (unsigned long)slice.relayHeater1.relayPeriod, (unsigned long)drive1, slice.relay1State);
+    actuateRelay(RELAY1, timing.relay1Start, timing.relay1OffInPeriod, (unsigned long)slice.relayHeater1.relayPeriod,
+                 (unsigned long)drive1, slice.relay1State);
 #if (RLHT_RELAY_COUNT >= 2)
-    actuateRelay(RELAY2, timing.relay2Start, (unsigned long)slice.relayHeater2.relayPeriod, (unsigned long)drive2, slice.relay2State);
+    actuateRelay(RELAY2, timing.relay2Start, timing.relay2OffInPeriod, (unsigned long)slice.relayHeater2.relayPeriod,
+                 (unsigned long)drive2, slice.relay2State);
 #endif
 }
 
-void actuateRelay(uint8_t relayPin, unsigned long &relayStart, unsigned long relayPeriod, unsigned long relayOnTime, bool &relayState)
+// Time-proportioning: in each period the relay is on from the start for the
+// on-time, then off. The on-time is recomputed on every thermocouple reading,
+// and at high gain one reading's step can move it past the time elapsed in
+// the period and back. Comparing the two on every pass then switched the
+// relay on and off several times a period, which wears a mechanical relay.
+// So a relay switches at most once on and once off per period: once it has
+// turned off within a period, it stays off until the next period starts. A
+// shorter on-time, a hold or a setpoint of 0 still turns it off at once. A
+// relay off since the period started can still turn on when its on-time
+// rises past the elapsed time.
+void actuateRelay(uint8_t relayPin, unsigned long &relayStart, bool &offInPeriod, unsigned long relayPeriod,
+                  unsigned long relayOnTime, bool &relayState)
 {
     unsigned long currentTime = millis();
 
@@ -869,11 +882,18 @@ void actuateRelay(uint8_t relayPin, unsigned long &relayStart, unsigned long rel
         return;
     }
 
-    if (currentTime - relayStart > relayPeriod)
+    // Move to the current period, whole periods at a time: after a stall
+    // longer than one period, a single step would leave the elapsed time past
+    // the period and read a full on-time as off.
+    if (currentTime - relayStart >= relayPeriod)
     {
-        relayStart += relayPeriod;
+        relayStart += ((currentTime - relayStart) / relayPeriod) * relayPeriod;
+        offInPeriod = false;
     }
 
-    relayState = ((currentTime - relayStart) < relayOnTime);
+    const bool wasOn = relayState;
+    relayState = !offInPeriod && (currentTime - relayStart) < relayOnTime;
+    if (wasOn && !relayState)
+        offInPeriod = true;
     digitalWrite(relayPin, relayState ? HIGH : LOW);
 }
