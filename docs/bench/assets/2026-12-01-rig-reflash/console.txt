@@ -1,0 +1,74 @@
+Console output from the controller, copied from the session. No log files were
+saved. Times are absent where the scripts printed none.
+
+== Before any flash: old firmware, rlht_read.py three times ==
+version Version(crumbs_version=1602, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x07ff
+state RlhtStateResult(mode=1, flags=0, t1_deci_c=225, t2_deci_c=225, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+crumbs_i2c._frame.FrameError: the header declares 255 payload bytes, more than 27
+---
+version Version(crumbs_version=1602, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x07ff
+state RlhtStateResult(mode=1, flags=0, t1_deci_c=228, t2_deci_c=225, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+crumbs_i2c._frame.FrameError: the header declares 255 payload bytes, more than 27
+---
+version Version(crumbs_version=1602, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x07ff
+state RlhtStateResult(mode=1, flags=0, t1_deci_c=225, t2_deci_c=225, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+crumbs_i2c._frame.FrameError: the header declares 255 payload bytes, more than 27
+
+== Flash 1: 43f4535 + -DRLHT_NO_RISE_DELTA_C=-1.0e9 ==
+avrdude: device signature = 0x1e950f (probably m328p)
+avrdude: 23082 bytes of flash written
+avrdude: 23082 bytes of flash verified
+
+== Flash 1: rlht_read.py twice, right after the flash ==
+version Version(crumbs_version=1700, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x7fff
+state RlhtStateResult(mode=0, flags=0, t1_deci_c=-32768, t2_deci_c=-32768, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+faults BreadFaultsResult(faults=0)
+---
+version Version(crumbs_version=1700, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x7fff
+state RlhtStateResult(mode=0, flags=0, t1_deci_c=-32768, t2_deci_c=-32768, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+faults BreadFaultsResult(faults=0)
+
+== Flash 1: state three times, 2 s apart, a few seconds later ==
+t1_deci_c=225, t2_deci_c=225
+t1_deci_c=228, t2_deci_c=228
+t1_deci_c=225, t2_deci_c=223
+
+== Before flash 2: rlht_read.py ==
+version Version(crumbs_version=1700, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x7fff
+state RlhtStateResult(mode=1, flags=0, t1_deci_c=223, t2_deci_c=228, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+faults BreadFaultsResult(faults=0)
+
+== Flash 2: c4d0606 + -DRLHT_NO_RISE_DELTA_C=-1.0e9 ==
+avrdude: device signature = 0x1e950f (probably m328p)
+avrdude: 23094 bytes of flash written
+avrdude: 23094 bytes of flash verified
+
+== Flash 2: rlht_read.py ==
+version Version(crumbs_version=1700, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0x7fff
+state RlhtStateResult(mode=0, flags=0, t1_deci_c=223, t2_deci_c=225, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+faults BreadFaultsResult(faults=0)
+
+== Flash 2: rlht_setpoint_check.py ==
+state mode=0 sp=0,0 t=228,223 on=0,0 flags=0
+sent 0x01 01 -> ack Ack(counter=1, opcode=1, status=1, reason=0)
+state mode=1 sp=0,0 t=220,225 on=0,0 flags=0
+expect OK:
+sent 0x02 00000000 -> ack Ack(counter=2, opcode=2, status=1, reason=0)
+expect WRONG_MODE (reason 6):
+sent 0x02 00009001 -> ack Ack(counter=3, opcode=2, status=2, reason=6)
+state mode=1 sp=0,0 t=220,225 on=0,0 flags=0
+sent 0x02 00000000 -> ack Ack(counter=4, opcode=2, status=1, reason=0)
+state mode=1 sp=0,0 t=220,225 on=0,0 flags=0
+sent 0x01 00 -> ack Ack(counter=5, opcode=1, status=1, reason=0)
+state mode=0 sp=0,0 t=220,225 on=0,0 flags=0
+
+== Flash 2: rlht_read.py after the check ==
+state RlhtStateResult(mode=0, flags=0, t1_deci_c=225, t2_deci_c=223, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+faults BreadFaultsResult(faults=0)
