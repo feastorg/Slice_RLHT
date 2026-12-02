@@ -1,0 +1,11 @@
+flowchart TD
+    S(["loop()"]) --> W["AVR watchdog reset"]
+    W --> E["e-stop"]
+    E --> LED["status LED"]
+    LED --> WD["command watchdog"]
+    WD --> T{{"300 ms since<br/>last reading?"}}
+    T -- yes --> R["read thermocouples,<br/>check faults"]
+    R --> RC
+    T -- no --> RC["relay control"]
+    RC --> SER["one serial line"]
+    SER --> DBG["debug output"]

@@ -57,97 +57,86 @@ status LED).
 ### Structure
 
 The CRUMBS handlers run in the I2C interrupt and only write the shared
-command state. The main loop copies that state in short interrupt-masked
-windows and acts on the copy, so a handler never switches a relay itself.
+command state: mode, setpoints, gains, periods, thermocouple selects and
+open-loop duties. The main loop copies that state in short interrupt-masked
+windows, on each reading or at most every 10 ms, and acts on the copy, so a
+handler never switches a relay itself. The main loop writes back the
+temperatures, on-times and flags that `GET_STATE` replies with. The relays
+are on D6, and D7 on gen2; the e-stop is on D2.
 
-```mermaid
-flowchart TB
-    C["BREAD controller"]
-    subgraph MCU["Nano / Nano Every"]
-        H["CRUMBS handlers<br/>(I2C interrupt)"]
-        S[("shared<br/>command state")]
-        L["main loop:<br/>PID, relay windows,<br/>faults, holds"]
-    end
-    TC["thermocouples 1, 2<br/>(MAX6675)"]
-    E["e-stop, D2"]
-    R["relays and heaters<br/>D6; D7 on gen2"]
-
-    C -- "I2C: SET_MODE,<br/>SET_SETPOINTS, SET_PID,<br/>SET_OPEN_DUTY, ..." --> H
-    H -- "GET_STATE<br/>reply" --> C
-    H -- write --> S
-    S -- "masked snapshot,<br/>each reading or 10 ms" --> L
-    L -- "temperatures,<br/>on-times, flags" --> S
-    TC -- "SPI, every<br/>300 ms" --> L
-    E --> L
-    L --> R
-```
+![The firmware's parts: the BREAD controller talks I2C to the CRUMBS handlers, which write the shared state; the main loop and the shared state exchange a snapshot; the e-stop and the two MAX6675 thermocouple converters, over SPI, feed the main loop, which drives the relays and heaters. The handlers, shared state and main loop run on the Nano or Nano Every.]({{ '/figures/structure.svg' | relative_url }})
 
 `setup()` enables the e-stop input, starts CRUMBS and registers the
 handlers, sets both relays off, then samples the e-stop for one second
 before it enables the 1 s AVR watchdog. Each pass of `loop()` then runs, in
-order:
+order: the AVR watchdog reset; the e-stop, whose press zeroes the setpoints
+and on-times and turns the relays off; the status LED; the command
+watchdog, whose trip does the same; every 300 ms, a reading of both
+thermocouples and the fault checks; relay control; one serial command line;
+and debug output.
 
-```mermaid
-flowchart TD
-    S(["loop()"]) --> W["reset the AVR watchdog"]
-    W --> E["e-stop: pressed zeroes<br/>setpoints and on-times,<br/>relays off"]
-    E --> LED["status LED"]
-    LED --> WD["command watchdog:<br/>a trip zeroes setpoints<br/>and on-times, relays off"]
-    WD --> T{{"300 ms since<br/>the last reading?"}}
-    T -- yes --> R["read both<br/>thermocouples"]
-    R --> F["check heater faults"]
-    F --> RC
-    T -- no --> RC["relay control:<br/>hold, or snapshot,<br/>PID and relay windows"]
-    RC --> SER["one serial<br/>command line"]
-    SER --> DBG["debug output"]
-```
+![One pass of loop(): AVR watchdog reset, e-stop, status LED, command watchdog; if 300 ms have passed since the last reading, read the thermocouples and check faults; then relay control, one serial line and debug output.]({{ '/figures/loop.svg' | relative_url }})
 
 ### Heater control
 
-Each heater has a mode, a setpoint and a relay period *P*, 100 to 10 000 ms
-(default 1000). Closed loop, its PID computes once per thermocouple reading,
-every 0.3 s, and its output, clamped to 0 to *P*, is the relay's on-time in
-each period. Open loop, `SET_OPEN_DUTY` sets the on-time to a duty of the
-period directly. A setpoint of 0 turns the heater off, and a heater whose
+Each heater has a mode, a setpoint *T\** and a relay period *P*, 100 to
+10 000 ms (default 1000). The figure shows one heater.
+
+![Block diagram of one heater: T* minus T gives e, which passes the PI term Kp' + Ki'·Ts/(1 − z⁻¹); the derivative Kd'(1 − z⁻¹)/Ts of T is subtracted, and the sum saturates to 0 to P to give t_pid. The mode selector takes t_pid in closed loop, or the duty d scaled by P/100 in open loop, to give t_on. A switch opened by a hold leads to the relay window of period P, which drives the heater H(s) to T.]({{ '/figures/heater-loop.svg' | relative_url }})
+
+Closed loop, PID_v1 computes once per thermocouple reading, so
+*T<sub>s</sub>* = 0.3 s, with *e* = *T\** − *T* and *T* the selected
+thermocouple's reading. Its integral and output are both clamped to 0 to *P*,
+and the output is the relay's on-time in each period, in ms:
+
+```text
+I_k   = clamp(I_(k-1) + Ki' * Ts * e_k,  0, P)
+t_pid = clamp(Kp' * e_k + I_k - (Kd' / Ts) * (T_k - T_(k-1)),  0, P)
+```
+
+The derivative acts on the reading, not the error, so a setpoint step does
+not kick it. A setpoint of 0 turns the heater off, and a heater whose
 thermocouple reads open (NaN) gets an on-time of 0.
 
-![One heater's control loop. The setpoint T* less the selected thermocouple reading T is the error e. PID_v1 computes on each reading, every 0.3 s: the integral I = clamp(I + Ki'·Ts·e, 0, P), and the on-time t_pid = clamp(Kp'·e + I − (Kd'/Ts)(T − previous T), 0, P). The gains K' are in ms of on-time as SET_PID sends them, or K' = K·P/100 from SET_PID_PCT, in percent of the period. The mode picks the on-time: closed loop t_pid, open loop d·P/100 from SET_OPEN_DUTY. A hold for the e-stop, a watchdog trip or a latched fault turns the relay off. Otherwise the relay window keeps the relay on while t − t0 < t_on, and advances t0 by P once t − t0 > P. The relay switches the heater, the MAX6675 converters read both thermocouples every 300 ms, and the selected one is fed back.]({{ '/figures/heater-loop.svg' | relative_url }})
+The gains *K′* are in ms of on-time: *K<sub>p</sub>′* ms per °C, *K<sub>i</sub>′*
+ms per °C s, *K<sub>d</sub>′* ms s per °C, as `SET_PID` sends them.
+`SET_PID_PCT` sends gains *K* in percent of the period instead. They are kept
+in percent and turned into ms at the heater's running period, and again
+after each `SET_PERIODS`:
 
-The figure's symbols: *T\** the setpoint, *T* the selected thermocouple's
-reading, *e* = *T\** − *T*, *P* the relay period in ms, *T<sub>s</sub>* = 0.3 s the
-reading interval, *t*<sub>on</sub> the on-time per period in ms, *d* the
-open-loop duty in percent.
+```text
+K' = K * P / 100
+```
 
-The gains are in ms of on-time per period: *K<sub>p</sub>* ms per °C, *K<sub>i</sub>* ms per
-°C s, *K<sub>d</sub>* ms s per °C. `SET_PID_PCT` sends them in percent of the period
-instead. They are kept in percent and turned into ms at the heater's running
-period, again after each `SET_PERIODS`. The derivative acts on the reading,
-not the error, so a setpoint step does not kick it.
+Open loop, `SET_OPEN_DUTY` sets the on-time from a duty *d* in percent:
 
-The relay is time-proportioned: on for the first *t*<sub>on</sub> ms of each
-*P* ms period, off for the rest. A heater's thermocouple select can't change
-while it heats in closed loop with a setpoint, since the swap would read as a
-step in the measurement.
+```text
+t_on = d * P / 100
+```
+
+The relay window is time-proportioned. The relay is on for the first
+*t*<sub>on</sub> ms of each *P* ms period and off for the rest; the period's
+start *t₀* advances by *P* once a period has passed:
+
+```text
+relay on  while  t - t0 < t_on
+```
+
+A hold, below, opens the relay whatever the mode. A heater's thermocouple
+select can't change while it heats in closed loop with a setpoint, since the
+swap would read as a step in the measurement.
 
 ### Holds and faults
 
 Three things turn both relays off and zero both setpoints and on-times. The
-e-stop holds while it is pressed. A command-watchdog trip and a heater fault
-latch until they are cleared. While any of them holds, mode, setpoint and
-duty commands are refused, and after it ends nothing heats until new
-setpoints or duties arrive.
+e-stop holds while it is pressed. A command-watchdog trip, when the watchdog
+is armed and the bus has been silent for its timeout, latches until
+`CLEAR_WATCHDOG_TRIP` or serial `WDCLEAR`. A heater fault latches until
+`CLEAR_FAULTS` or serial `FAULTCLEAR`. While any of them holds, mode,
+setpoint and duty commands are refused, and after it ends nothing heats
+until new setpoints or duties arrive.
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Running
-    Running --> EStop: e-stop pressed
-    EStop --> Running: released<br/>(setpoints stay 0)
-    Running --> WatchdogTrip: armed watchdog,<br/>bus silent for<br/>the timeout
-    WatchdogTrip --> Running: CLEAR_WATCHDOG_TRIP<br/>or serial WDCLEAR
-    Running --> Fault: a fault bit latches
-    Fault --> Running: CLEAR_FAULTS<br/>or serial FAULTCLEAR
-```
+![The holds: from Running, a press goes to EStop, which returns on release; a silent bus goes to WatchdogTrip, which returns on CLEAR_WATCHDOG_TRIP; a latched fault goes to Fault, which returns on CLEAR_FAULTS.]({{ '/figures/holds.svg' | relative_url }})
 
 The heater faults are checked on each thermocouple reading, per heater:
 
