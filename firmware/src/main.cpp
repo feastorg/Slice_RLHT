@@ -204,39 +204,57 @@ void setRelayPeriod(uint8_t relayId, uint16_t periodMs)
     }
 }
 
+// A heater's period change. In open loop it keeps the duty, the share of
+// the period the heater is on: the on-time scales by new/old, including a
+// duty sent while the change was pending (scaled then to the old period).
+// Before, the on-time was clamped to the new period, so 50 % of 10 s became
+// 100 % of 1 s.
+//
+// In closed loop the PID restarts from 0, as on a mode change, a
+// thermocouple-select change or a returning setpoint: its integral is in ms
+// of the old period, SetOutputLimits() would clamp it to the new one, and a
+// shorter period stepped the output to full. PID_v1's integral is private,
+// so restarting is the only rescale that can't overshoot. The loop then
+// re-integrates over the next few periods.
+static void applyPeriod(RelayHeater &h, PID &pid, double &pidOutput, uint16_t p)
+{
+    // SET_PERIODS carries both heaters' periods; one left as it was is not a
+    // change, and its PID keeps running.
+    if (p == h.relayPeriod)
+        return;
+
+    noInterrupts();
+    const uint16_t old = h.relayPeriod;
+    h.relayPeriod = p;
+    h.relayOnTime *= (double)p / (double)old;
+    if (h.relayOnTime > (double)p)
+        h.relayOnTime = (double)p;
+    interrupts();
+
+    pid.SetOutputLimits(0, p);
+    pid.SetMode(MANUAL);
+    pidOutput = 0;
+}
+
 // Apply deferred relay period changes from main loop context (PID not ISR-safe).
 static void applyPendingPeriods()
 {
-    // The period and the on-time clamp go in one masked window: the open-duty
-    // handler reads relayPeriod and writes relayOnTime from the ISR.
     if (periodPending1)
     {
         noInterrupts();
-        uint16_t p = pendingPeriod1;
+        const uint16_t p = pendingPeriod1;
         periodPending1 = false;
-        slice.relayHeater1.relayPeriod = p;
-        if (slice.relayHeater1.relayOnTime > (double)p)
-            slice.relayHeater1.relayOnTime = (double)p;
         interrupts();
-
-        relay1PID.SetOutputLimits(0, p);
-        if (pidOutput1 > (double)p)
-            pidOutput1 = (double)p;
+        applyPeriod(slice.relayHeater1, relay1PID, pidOutput1, p);
     }
 
     if (periodPending2)
     {
         noInterrupts();
-        uint16_t p = pendingPeriod2;
+        const uint16_t p = pendingPeriod2;
         periodPending2 = false;
-        slice.relayHeater2.relayPeriod = p;
-        if (slice.relayHeater2.relayOnTime > (double)p)
-            slice.relayHeater2.relayOnTime = (double)p;
         interrupts();
-
-        relay2PID.SetOutputLimits(0, p);
-        if (pidOutput2 > (double)p)
-            pidOutput2 = (double)p;
+        applyPeriod(slice.relayHeater2, relay2PID, pidOutput2, p);
     }
 }
 
