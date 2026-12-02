@@ -218,6 +218,11 @@ void setRelayPeriod(uint8_t relayId, uint16_t periodMs)
 // re-integrates over the next few periods.
 static void applyPeriod(RelayHeater &h, PID &pid, double &pidOutput, uint16_t p)
 {
+    // SET_PERIODS carries both heaters' periods; one left as it was is not a
+    // change, and its PID keeps running.
+    if (p == h.relayPeriod)
+        return;
+
     noInterrupts();
     const uint16_t old = h.relayPeriod;
     h.relayPeriod = p;

@@ -182,7 +182,9 @@ This project did not use formal release tags through most of its history, so thi
   - Open loop now keeps the duty: the on-time scales by new/old.
   - Closed loop restarts the PID from 0, as on a mode change, and
     re-integrates. PID_v1's integral is private, and an estimate of it from
-    outside misread a saturated output or stale values as heat to add.
+    outside misread a saturated output or stale values as heat to add. A
+    period resent unchanged (SET_PERIODS carries both) is not a change and
+    leaves the PID running.
   - `test_period_change` covers both open-loop orders, the integral, an
     overshoot (output saturated at 0), an off heater given a setpoint and a
     period in the same pass, and two changes before a reading.

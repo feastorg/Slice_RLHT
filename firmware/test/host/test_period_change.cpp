@@ -118,6 +118,19 @@ int main()
     readings(4);
     host_check("a change to 1 s restarts the PID: 0, not full output", near("after 10 s to 1 s", on1(), 0.0, 0.5));
 
+    // SET_PERIODS carries both periods. Heater 1's left as it was is not a
+    // change: its integral keeps running.
+    send_periods(10000, 10000);
+    readings(2);
+    host_tc1_celsius = 22.6f;
+    readings(70);
+    host_tc1_celsius = 25.0f;
+    readings(4);
+    const double held = on1();
+    send_periods(10000, 5000);
+    readings(4);
+    host_check("an unchanged period keeps the PID running", near("same period resent", on1(), held, 0.5));
+
     // Overshoot, P only: 40 C against 25 C saturates the output at 0. A change
     // then the temperature back at the setpoint: still 0. An estimate from the
     // clamped output read it as a large integral and drove full output.
