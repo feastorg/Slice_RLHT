@@ -124,10 +124,12 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   - 5.6 mm from mains copper to the board edge;
   - 8.1 mm from mains copper to the edge of the mounting hole beside it
     (10.6 mm from its centre).
-- **Mains copper:** 2 oz, at least 4 mm wide on both layers along the load
-  path. IPC-2221 gives 2.4 mm for 10 A at a 20 °C rise; confirm on the bench.
-  If a board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load
-  path.
+- **Mains copper:** 2 oz, poured on both layers and solid-connected to the
+  pads. Every conductor the fuse protects (L_IN, L_FUSED, SW, the triac
+  branch, L_OUT and the MOV feed) carries the fuse rating: IPC-2221 needs
+  4.13 mm on one external layer for 15 A at a 20 °C rise in 2 oz, and the
+  narrowest point of each meets that on one layer. Confirm on the bench. If a
+  board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
 - **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, within
   5 mm of its terminal on a shared ground pour, and at least 25 mm from the
   relays and the triac (#86).
