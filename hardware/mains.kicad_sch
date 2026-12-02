@@ -4592,7 +4592,7 @@
 				)
 			)
 		)
-		(property "Value" "220nF"
+		(property "Value" "100nF"
 			(at 168.91 133.35 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7022,7 +7022,7 @@
 		)
 		(uuid "059622a3-0394-4851-a426-f549221e60ff")
 	)
-	(text "Gate limit: C15 couples TRIAC_DRV to Q6, so the LED\nconducts for 31-72 ms after each rising edge\n(220 nF x 220k, VGS(th) 1.0-2.5 V) and never\nlonger than 100 ms if the pin sticks high or low.\nFirmware refreshes with a 50 us low pulse every\n10 ms while the triac is to conduct.\nD6 keeps the LED within its 6 V reverse rating\nwhen +12V_SW is clamped negative at release."
+	(text "Gate limit: C15 couples TRIAC_DRV to Q6, so the LED\nconducts for 15-35 ms after each rising edge\n(100 nF x 220k, VGS(th) 1.0-2.5 V, Diodes DS11303 p2),\nat most 45 ms (C15 +10 %, VGS(th) 0.8 V hot) if the pin sticks.\nFirmware refreshes with a 50 us low pulse every\n10 ms while the triac is to conduct.\nD6 keeps the LED within its 6 V reverse rating\nwhen +12V_SW is clamped negative at release."
 		(exclude_from_sim no)
 		(at 262.89 130.81 0)
 		(effects

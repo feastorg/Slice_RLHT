@@ -46,8 +46,9 @@ L_IN -> F1 (T15A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> he
   its thermal cutoff is open.
 
 A hardware limit keeps the triac gate from staying on: the opto-triac LED is
-AC-coupled from the Nano, so it conducts for at most about 70 ms after each
-rising edge, and the firmware refreshes the edge while the triac should conduct.
+AC-coupled from the Nano (C15 100 nF into 220 kΩ), so it conducts for 15 to
+35 ms after each rising edge and at most about 45 ms in the worst case, and the
+firmware refreshes the edge while the triac should conduct.
 
 ## E-stop
 
@@ -161,7 +162,7 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   LED at t0, K_B coil at t0 + 20 ms, LED off at t0 + 45 ms. Turn off: LED at
   T_on − 40 ms, coil off at T_on − 35 ms, LED off at T_on;
 - refreshing TRIAC_DRV (a short low pulse every 10 ms) while the triac is to
-  conduct, within the 100 ms hardware gate limit;
+  conduct, within the hardware gate limit (15 to 45 ms after the last edge);
 - a minimum on and off time of 80 ms, with a sigma-delta remainder carried
   forward;
 - the window period: 1 s or more, default 2 s, with 10 s or more suggested
