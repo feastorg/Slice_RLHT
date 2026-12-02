@@ -1,8 +1,8 @@
-// A period change keeps a heater's duty, the share of the period it is on.
-// Open loop: an on-time set before the change, or a duty sent while the
-// change is pending, scales to the new period instead of clamping to it.
-// Closed loop: the PID's integral scales too, so a shorter period does not
-// step the output to full.
+// A period change. Open loop keeps the duty: an on-time set before the
+// change, or a duty sent while the change is pending, scales to the new
+// period instead of clamping to it. Closed loop restarts the PID from 0, so
+// no state from the old period, including a saturated output, a stale
+// setpoint or two changes before a reading, can step the output up.
 #include "host.h"
 #include "globals.h"
 #include "config_hardware.h"
@@ -101,43 +101,66 @@ int main()
     loop();
     host_check("and the other way, 10 s to 1 s, 500 ms", near("pending change then 50 % at 1 s", on1(), 500.0, 0.5));
 
-    // Closed loop, integral only, 1 %/(C s) against a 2.4 C error at 10 s:
-    // about 50 % after 21 s. With the error at 0 the integral holds; a change
-    // to 1 s keeps the share. Before, the integral's 5000 ms clamped to 1000.
+    // Closed loop, integral only, 1 %/(C s): about half of 10 s, then the
+    // error at 0. A change to 1 s restarts the PID: no step to full (before,
+    // the integral's 5000 ms clamped to 1000), and it re-integrates from 0.
     send_mode(RLHT_MODE_CLOSED_LOOP);
     send_periods(10000, 10000);
     loop();
     send_pid_pct(0, 100);
     send_setpoints(250, 0);
-    readings(70); // 21 s
+    readings(70); // 21 s at a 2.4 C error
     host_tc1_celsius = 25.0f;
     readings(4);
-    const double before = on1();
-    printf("     integral at 10 s with the error at 0: %.1f ms (%.1f %%)\n", before, before / 100.0);
-    host_check("the integral built up to about half the period", before > 4000.0 && before < 6000.0);
+    printf("     integral at 10 s with the error at 0: %.1f ms\n", on1());
+    host_check("the integral built up to about half the period", on1() > 4000.0 && on1() < 6000.0);
     send_periods(1000, 1000);
     readings(4);
-    host_check("a change to 1 s keeps the share, not full output",
-               near("integral after 10 s to 1 s", on1(), before / 10.0, before / 100.0));
+    host_check("a change to 1 s restarts the PID: 0, not full output", near("after 10 s to 1 s", on1(), 0.0, 0.5));
 
-    // And back: a change to 10 s keeps it too, instead of a tenth.
-    const double before2 = on1();
+    // Overshoot, P only: 40 C against 25 C saturates the output at 0. A change
+    // then the temperature back at the setpoint: still 0. An estimate from the
+    // clamped output read it as a large integral and drove full output.
+    send_pid_pct(1000, 0); // kp 10 %/C
     send_periods(10000, 10000);
+    host_tc1_celsius = 40.0f;
     readings(4);
-    host_check("a change back to 10 s keeps the share",
-               near("integral after 1 s to 10 s", on1(), before2 * 10.0, before2 / 10.0));
-
-    // P and I together, percent gains, with an error: the share is kept, P
-    // through the gain conversion and I through the rescale.
-    host_tc1_celsius = 24.0f; // 1 C below
-    send_pid_pct(1000, 100);  // kp 10 %/C, ki 1 %/(C s)
-    readings(4);
-    const double share10 = on1() / 10000.0;
+    host_check("40 C against 25 C: output 0", near("overshoot", on1(), 0.0, 0.5));
     send_periods(1000, 1000);
     readings(1);
-    const double share1 = on1() / 1000.0;
-    printf("     P+I share at 10 s %.3f, at 1 s %.3f\n", share10, share1);
-    host_check("P + I: the share after the change is within 2 points", std::fabs(share1 - share10) < 0.02);
+    host_tc1_celsius = 25.0f;
+    readings(4);
+    host_check("after a change during the overshoot, at the setpoint: 0", near("overshoot then 25 C", on1(), 0.0, 0.5));
+
+    // An off heater: last run above its setpoint, setpoint 0, then a period
+    // change and a setpoint in the same pass. It starts from 0 (#13).
+    host_tc1_celsius = 30.0f;
+    send_setpoints(250, 0);
+    readings(4);
+    send_setpoints(0, 0);
+    readings(2);
+    host_tc1_celsius = 25.0f;
+    send_periods(5000, 5000);
+    send_setpoints(250, 0);
+    readings(4);
+    host_check("off heater, period change and setpoint together: starts from 0", near("off then back", on1(), 0.0, 0.5));
+
+    // Two changes before a reading, 10 s to 5 s to 10 s in consecutive passes,
+    // P only at a 1 C error: the P share, 10 %, nothing compounded.
+    send_periods(10000, 10000);
+    readings(2);
+    host_tc1_celsius = 24.0f;
+    readings(4);
+    host_check("kp 10 %/C at a 1 C error, 10 s: 1000 ms", near("P at 10 s", on1(), 1000.0, 1.0));
+    send_periods(5000, 5000);
+    loop();
+    send_periods(10000, 10000);
+    loop();
+    readings(2);
+    host_check("two changes before a reading: still 1000 ms", near("after 10 s to 5 s to 10 s", on1(), 1000.0, 1.0));
+
+    // Never above the period, whatever the order.
+    host_check("never above the period", on1() <= (double)slice.relayHeater1.relayPeriod);
 
     return host_finish();
 }

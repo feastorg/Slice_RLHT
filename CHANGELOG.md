@@ -173,14 +173,19 @@ This project did not use formal release tags through most of its history, so thi
   on-time, a hold or a setpoint of 0 still turns it off at once.
   `test_relay_edges` counts the edges per period with the on-time jittering
   across the elapsed time. Without the change it sees 4 in a period.
-- **A period change keeps each heater's duty.** It used to clamp the
-  on-time to the new period and leave the PID's integral in ms. So 50 %
+- **A period change no longer steps a heater to full.** It used to clamp
+  the on-time to the new period and leave the PID's integral in ms. So 50 %
   open-loop duty at 10 s became 100 % at 1 s. So did `SET_PERIODS` followed
   by `SET_OPEN_DUTY` before the change applied, because the duty was scaled
   to the old period. With percent gains, an integral settled near half of
-  10 s stepped the output to full at 1 s. Now the on-time and the integral
-  scale by new/old. `test_period_change` covers both open-loop orders and
-  closed-loop integral and P + I, each way.
+  10 s stepped the output to full at 1 s.
+  - Open loop now keeps the duty: the on-time scales by new/old.
+  - Closed loop restarts the PID from 0, as on a mode change, and
+    re-integrates. PID_v1's integral is private, and an estimate of it from
+    outside misread a saturated output or stale values as heat to add.
+  - `test_period_change` covers both open-loop orders, the integral, an
+    overshoot (output saturated at 0), an off heater given a setpoint and a
+    period in the same pass, and two changes before a reading.
 - **The command watchdog no longer trips while it is being fed**
   (bread-slice-core 0.2.1, feastorg/bread-slice-core#6). The watchdog check read
   `millis()` before masking interrupts, so an I2C stamp landing in between,

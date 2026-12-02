@@ -204,37 +204,31 @@ void setRelayPeriod(uint8_t relayId, uint16_t periodMs)
     }
 }
 
-// A heater's period change keeps its duty, the share of the period it is on:
-// the on-time and the PID's integral scale by new/old. Left alone, the
-// integral (PID_v1's outputSum, in ms) kept its ms, and SetOutputLimits()
-// clamped it, so a shorter period stepped the output to full and a longer
-// one cut it. outputSum is private, so the PID goes to manual with its
-// output set to the scaled integral, and the next compute's Initialize()
-// seeds outputSum from that. The integral is the last output less the P term
-// (P on error; kd's term is left out). When the output was saturated, that
-// under-estimates the integral, which errs toward less heat. An open-loop
-// duty sent while the change was pending was scaled to the old period, and
-// is rescaled here with the rest.
-static void applyPeriod(RelayHeater &h, PID &pid, double &pidOutput, double pidSetpoint, double pidInput,
-                        uint16_t p)
+// A heater's period change. In open loop it keeps the duty, the share of
+// the period the heater is on: the on-time scales by new/old, including a
+// duty sent while the change was pending (scaled then to the old period).
+// Before, the on-time was clamped to the new period, so 50 % of 10 s became
+// 100 % of 1 s.
+//
+// In closed loop the PID restarts from 0, as on a mode change, a
+// thermocouple-select change or a returning setpoint: its integral is in ms
+// of the old period, SetOutputLimits() would clamp it to the new one, and a
+// shorter period stepped the output to full. PID_v1's integral is private,
+// so restarting is the only rescale that can't overshoot. The loop then
+// re-integrates over the next few periods.
+static void applyPeriod(RelayHeater &h, PID &pid, double &pidOutput, uint16_t p)
 {
     noInterrupts();
     const uint16_t old = h.relayPeriod;
-    const double scale = (double)p / (double)old;
     h.relayPeriod = p;
-    h.relayOnTime *= scale;
+    h.relayOnTime *= (double)p / (double)old;
     if (h.relayOnTime > (double)p)
         h.relayOnTime = (double)p;
     interrupts();
 
-    double integral = pidOutput - pid.GetKp() * (pidSetpoint - pidInput);
-    if (integral < 0)
-        integral = 0;
     pid.SetOutputLimits(0, p);
-    pidOutput = integral * scale;
-    if (pidOutput > (double)p)
-        pidOutput = (double)p;
     pid.SetMode(MANUAL);
+    pidOutput = 0;
 }
 
 // Apply deferred relay period changes from main loop context (PID not ISR-safe).
@@ -246,7 +240,7 @@ static void applyPendingPeriods()
         const uint16_t p = pendingPeriod1;
         periodPending1 = false;
         interrupts();
-        applyPeriod(slice.relayHeater1, relay1PID, pidOutput1, pidSetpoint1, pidInput1, p);
+        applyPeriod(slice.relayHeater1, relay1PID, pidOutput1, p);
     }
 
     if (periodPending2)
@@ -255,7 +249,7 @@ static void applyPendingPeriods()
         const uint16_t p = pendingPeriod2;
         periodPending2 = false;
         interrupts();
-        applyPeriod(slice.relayHeater2, relay2PID, pidOutput2, pidSetpoint2, pidInput2, p);
+        applyPeriod(slice.relayHeater2, relay2PID, pidOutput2, p);
     }
 }
 

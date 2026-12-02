@@ -127,10 +127,11 @@ to ms at the period each heater is running, again after `SET_PERIODS`, so a
 gain is the same share of the period at any period. Whichever of the two was
 sent last sets the gains.
 
-A period change (`SET_PERIODS`, `R1PERIOD=`) keeps each heater's duty, the
-share of the period it is on. An open-loop on-time scales by new/old,
-including a duty sent while the change is pending. In closed loop the
-PID's integral scales too.
+A period change (`SET_PERIODS`, `R1PERIOD=`) keeps an open-loop heater's
+duty, the share of the period it is on. Its on-time scales by new/old,
+including a duty sent while the change is pending. A closed-loop heater's
+PID restarts from 0, as on a mode or thermocouple change, and re-integrates
+over the next few periods.
 
 ## Refused commands
 
