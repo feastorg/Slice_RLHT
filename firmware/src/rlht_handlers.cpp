@@ -294,9 +294,38 @@ void handler_set_pid(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data,
     slice.relayHeater1.Kp = kp1;
     slice.relayHeater1.Ki = ki1;
     slice.relayHeater1.Kd = kd1;
+    slice.relayHeater1.gainsPercent = false;
     slice.relayHeater2.Kp = kp2;
     slice.relayHeater2.Ki = ki2;
     slice.relayHeater2.Kd = kd2;
+    slice.relayHeater2.gainsPercent = false;
+}
+
+// SET_PID_PCT (RLHT_CAP_PID_PERCENT): six u16 gains x100 in percent of each
+// heater's relay period. They are kept in percent and converted to ms at the
+// running period in the control pass, so a later SET_PERIODS keeps the same
+// share of the period. Like SET_PID, it is not refused during a hold.
+void handler_set_pid_pct(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len,
+                         void *user_data)
+{
+    rlht_set_pid_pct_t v;
+    (void)opcode;
+    (void)user_data;
+
+    if (rlht_parse_set_pid_pct_payload(data, data_len, &v) != 0)
+    {
+        (void)crumbs_refuse(ctx, BREAD_REFUSE_MALFORMED);
+        return;
+    }
+
+    slice.relayHeater1.Kp = v.kp1_x100 / 100.0;
+    slice.relayHeater1.Ki = v.ki1_x100 / 100.0;
+    slice.relayHeater1.Kd = v.kd1_x100 / 100.0;
+    slice.relayHeater1.gainsPercent = true;
+    slice.relayHeater2.Kp = v.kp2_x100 / 100.0;
+    slice.relayHeater2.Ki = v.ki2_x100 / 100.0;
+    slice.relayHeater2.Kd = v.kd2_x100 / 100.0;
+    slice.relayHeater2.gainsPercent = true;
 }
 
 void handler_set_periods(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data)
@@ -499,5 +528,5 @@ void reply_get_caps(crumbs_context_t *ctx, crumbs_message_t *reply, void *user_d
                                      RLHT_CAP_CLEAR_WATCHDOG_TRIP | RLHT_CAP_ESTOP_COUNT |
                                      RLHT_CAP_REFUSES | RLHT_CAP_ESTOP_HOLD | RLHT_CAP_SETPOINT_LIMITS |
                                      RLHT_CAP_FAULTS | RLHT_CAP_WATCHDOG_LEASE |
-                                     RLHT_CAP_PID_X1000);
+                                     RLHT_CAP_PID_X1000 | RLHT_CAP_PID_PERCENT);
 }

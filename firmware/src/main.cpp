@@ -364,6 +364,10 @@ void setupSlice()
     if (rc != 0)
         SLICE_DEBUG_PRINTLN(F("CRUMBS: Failed to register RLHT_OP_SET_PID"));
 
+    rc = crumbs_register_handler(&ctx, RLHT_OP_SET_PID_PCT, handler_set_pid_pct, nullptr);
+    if (rc != 0)
+        SLICE_DEBUG_PRINTLN(F("CRUMBS: Failed to register RLHT_OP_SET_PID_PCT"));
+
     rc = crumbs_register_handler(&ctx, RLHT_OP_SET_PERIODS, handler_set_periods, nullptr);
     if (rc != 0)
         SLICE_DEBUG_PRINTLN(F("CRUMBS: Failed to register RLHT_OP_SET_PERIODS"));
@@ -714,6 +718,7 @@ static void takeSnapshot()
     double kp1 = slice.relayHeater1.Kp;
     double ki1 = slice.relayHeater1.Ki;
     double kd1 = slice.relayHeater1.Kd;
+    const bool pct1 = slice.relayHeater1.gainsPercent;
     uint8_t tc1 = slice.relayHeater1.thermocoupleSelect;
     const bool tcChanged1 = tcSelectChanged1;
     tcSelectChanged1 = false;
@@ -723,6 +728,7 @@ static void takeSnapshot()
     double kp2 = slice.relayHeater2.Kp;
     double ki2 = slice.relayHeater2.Ki;
     double kd2 = slice.relayHeater2.Kd;
+    const bool pct2 = slice.relayHeater2.gainsPercent;
     uint8_t tc2 = slice.relayHeater2.thermocoupleSelect;
     const bool tcChanged2 = tcSelectChanged2;
     tcSelectChanged2 = false;
@@ -749,6 +755,23 @@ static void takeSnapshot()
     // snapshot (feastorg/Slice_RLHT#14).
 
     apply_mode_transition_if_needed(localMode);
+    // Percent gains (SET_PID_PCT) become ms at each heater's running period;
+    // relayPeriod is written only by applyPendingPeriods() in this loop, so a
+    // period change gives new ms gains on the next snapshot.
+    if (pct1)
+    {
+        const double s1 = slice.relayHeater1.relayPeriod / 100.0;
+        kp1 *= s1;
+        ki1 *= s1;
+        kd1 *= s1;
+    }
+    if (pct2)
+    {
+        const double s2 = slice.relayHeater2.relayPeriod / 100.0;
+        kp2 *= s2;
+        ki2 *= s2;
+        kd2 *= s2;
+    }
     apply_tunings_if_needed(kp1, ki1, kd1, kp2, ki2, kd2);
 
     if (localMode == CLOSED_LOOP)

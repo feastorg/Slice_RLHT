@@ -22,9 +22,13 @@ struct RelayHeater
     uint8_t thermocoupleSelect = 0;
     double relayOnTime = 0.0;
     uint16_t relayPeriod = 1000;
+    // Gains in ms of on-time (kp ms/C, ki ms/(C s), kd ms s/C), or, when
+    // gainsPercent is set by SET_PID_PCT, in percent of relayPeriod (kp %/C,
+    // ki %/(C s), kd % s/C), converted to ms at the running period.
     double Kp = 1.0;
     double Ki = 0.0;
     double Kd = 0.0;
+    bool gainsPercent = false;
 };
 
 struct RLHT_SLICE
@@ -105,6 +109,7 @@ void printSerialOutput();
 void handler_set_mode(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
 void handler_set_setpoints(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
 void handler_set_pid(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
+void handler_set_pid_pct(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
 void handler_set_periods(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
 void handler_set_tc_select(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
 void handler_set_open_duty(crumbs_context_t *ctx, uint8_t opcode, const uint8_t *data, uint8_t data_len, void *user_data);
