@@ -4833,7 +4833,7 @@
 		(descr "SMD Solder Jumper, 1x1.5mm, rounded Pads, 0.3mm gap, open")
 		(tags "solder jumper open")
 		(property "Reference" "JP1"
-			(at 0 -2.025 90)
+			(at -0.5725 -3.05 90)
 			(layer "F.SilkS")
 			(uuid "4b3f299c-94a7-45c1-94dd-0d4aed87f4b9")
 			(effects
@@ -8690,7 +8690,7 @@
 		(descr "Phoenix Contact SPT 2,5/ 2-H-5,0 (1990973), push-in PCB terminal block, 2 positions, 5 mm pitch, 2 solder pins per potential 8.2 mm apart, drill 1.2 mm; body 11.4 x 14.4 mm, wire entry on the +Y side, 3.67 mm from the pad-1 row; https://www.phoenixcontact.com/us/products/1990973")
 		(tags "Connector terminal block Phoenix SPT 2,5 push-in 5.0mm")
 		(property "Reference" "J5"
-			(at 10.562 -3.53 0)
+			(at 2.5 -4.1 0)
 			(layer "F.SilkS")
 			(uuid "ac765ec2-acb5-4caf-966d-4ab1228b0e35")
 			(effects
@@ -11314,7 +11314,7 @@
 		(descr "Resistor SMD 0805 (2012 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "resistor")
 		(property "Reference" "R12"
-			(at 0.0025 1.8 90)
+			(at 0.0025 3.05 90)
 			(layer "F.SilkS")
 			(uuid "14074462-7383-4ae5-9132-ede499043b26")
 			(effects
@@ -18666,6 +18666,39 @@
 				(thickness 0.12)
 			)
 			(justify mirror)
+		)
+	)
+	(gr_text "OPEN IN LOAF"
+		(at 129.2 89 90)
+		(layer "F.SilkS")
+		(uuid "0d3c02b1-4bc5-497f-b53f-4a3cc3ab85ea")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "L IN"
+		(at 181.65 85.95 0)
+		(layer "F.SilkS")
+		(uuid "d744ff3c-4fa9-4028-bc35-ae88851f5fb2")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "L OUT"
+		(at 181.65 90.95 0)
+		(layer "F.SilkS")
+		(uuid "4b8bee52-da3d-4016-b10c-0a373830d81a")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
 		)
 	)
 	(gr_text "L IN"

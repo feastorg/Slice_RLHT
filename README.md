@@ -63,7 +63,9 @@ relay coils and the opto-triac LED, so:
   Firmware cannot override it.
 - HTR_EN low does the same; the firmware uses it on a fault.
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
-  open in use.
+  open in a loaf (the silk beside it reads OPEN IN LOAF): closed, it pulls the
+  shared bus E_STOP line up through R12 and R10 (11 kΩ), so one bridged slice
+  can make an open bus line read high on every slice in the loaf.
 
 ## Wiring
 
