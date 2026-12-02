@@ -1,0 +1,46 @@
+% One heater's control loop, gen1 and gen2 firmware (docs/architecture.md#heater-control).
+\documentclass[border=6pt]{standalone}
+\usepackage{rlht-fig}
+\usepackage{amsmath}
+\begin{document}
+\begin{tikzpicture}
+  % ---- row 1: setpoint to on-time ----
+  \node[note, anchor=east] (in) at (0,0) {setpoint $T^{*}$\\\texttt{SET\_SETPOINTS}\\$T^{*} = 0$: off};
+  \node[sum, right=0.55cm of in] (sum) {};
+  \node[lbl] at ([xshift=-7pt,yshift=11pt]sum.center) {$+$};
+  \node[lbl] at ([xshift=7pt,yshift=-9pt]sum.center) {$-$};
+  \node[ctrl, right=0.55cm of sum] (pid) {\textbf{PID\_v1}, on each reading, $T_s = 0.3$ s\\[3pt]
+        $I_k = \operatorname{clamp}\bigl(I_{k-1} + K_i' T_s\, e_k,\ 0,\ P\bigr)$\\[3pt]
+        $t_{\mathrm{pid}} = \operatorname{clamp}\bigl(K_p' e_k + I_k - \tfrac{K_d'}{T_s}(T_k - T_{k-1}),\ 0,\ P\bigr)$};
+  \node[map, above=0.5cm of pid] (gain) {gains $K'$ in ms of on-time: as sent by \texttt{SET\_PID},\\
+        or $K' = K \cdot P / 100$ from \texttt{SET\_PID\_PCT} (in \% of $P$)};
+  \draw[aux] (gain) -- (pid);
+
+  \node[map, right=0.6cm of pid] (mode) {\textbf{mode}\\[2pt]
+        closed: $t_{\mathrm{on}} = t_{\mathrm{pid}}$\\[2pt]
+        open: $t_{\mathrm{on}} = \dfrac{d \cdot P}{100}$};
+  \node[note, above=0.35cm of mode] (duty) {duty $d$ \%\\\texttt{SET\_OPEN\_DUTY}};
+
+  \draw[sig] (in) -- (sum);
+  \draw[sig] (sum) -- node[lbl, above] {$e$} (pid);
+  \draw[sig] (pid) -- node[lbl, above] {$t_{\mathrm{pid}}$} (mode);
+  \draw[sig] (duty) -- (mode);
+
+  % ---- row 2: relay window, heater and sensing, right to left ----
+  \node[guard, anchor=north east] (hold) at ([yshift=-1.0cm]mode.south east) {\textbf{hold}\\[2pt]
+        e-stop, watchdog trip\\or latched fault:\\relay off};
+  \node[map, left=0.6cm of hold] (win) {\textbf{relay window}, period $P$\\[3pt]
+        relay on while $t - t_0 < t_{\mathrm{on}}$\\[2pt]
+        $t_0 \leftarrow t_0 + P$ once $t - t_0 > P$};
+  \node[plant, left=0.6cm of win] (heat) {relay,\\heater};
+  \node[plant, below=0.7cm of heat] (tc) {MAX6675\\thermocouples 1, 2\\read every 300 ms};
+  \node[map, left=0.6cm of tc] (sel) {select\\TC 1 or 2};
+
+  \draw[sig] (mode.south -| hold.north) -- node[lbl, right] {$t_{\mathrm{on}}$} (hold.north);
+  \draw[sig] (hold) -- (win);
+  \draw[sig] (win) -- (heat);
+  \draw[sig, dashed] (heat) -- node[lbl, right] {heat} (tc);
+  \draw[sig] (tc) -- (sel);
+  \draw[sig] (sel.north) -- node[lbl, left, pos=0.85] {$T$} (sel.north |- sum.south) -- (sum.south);
+\end{tikzpicture}
+\end{document}
