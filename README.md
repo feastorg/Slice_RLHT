@@ -136,7 +136,10 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
 - **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, within
   5 mm of its terminal on a shared ground pour, and at least 25 mm from the
-  relays and the triac (#86).
+  relays and the triac (#86). U2, the nearer, is 36.4 mm from the triac's pads
+  and 49.5 mm from K2's (pad edge to pad edge; 38.6 and 52.1 mm from its
+  centre). The AC_L_OUT pour comes within 21.5 mm of U2's pads. The status LED
+  (D1) sits 18.7 mm from U3.
 
 Schematic sheets: `nano_bus` (Nano, bus, 5 V supply, level shifters),
 `estop_power` (E-stop interlock, +12V_SW, 3.3 V), `mains` (the switch), and
