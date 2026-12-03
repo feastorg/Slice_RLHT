@@ -26,6 +26,15 @@ static void strupper(char *s)
         *s = toupper((unsigned char)*s);
 }
 
+// A double is four byte stores on AVR. The I2C handlers write the same
+// gains, so a frame landing between the stores would leave a mix (#105).
+static void storeMasked(double &field, float value)
+{
+    noInterrupts();
+    field = value;
+    interrupts();
+}
+
 // Mode, setpoint and on-time commands are ignored while the e-stop is held,
 // the watchdog is tripped or a heater fault is latched, as their CRUMBS
 // counterparts are refused:
@@ -113,99 +122,105 @@ static void processCommand(char *cmd)
     {
         if (refuse_while_held())
             return;
-        if (slice.mode == CLOSED_LOOP)
+        float value;
+        if (!bsc::parseFloat(after_prefix_P(cmd, PSTR("R1TEMP=")), 0.0f, (float)RLHT_SETPOINT_MAX_C, &value))
         {
-            float value;
-            if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1TEMP=")), 0.0f, (float)RLHT_SETPOINT_MAX_C, &value))
-            {
-                slice.relayHeater1.setpointTemperature = value;
-                Serial.print(F("Relay 1 setpoint: "));
-                Serial.println(value);
-            }
-            else
-            {
-                printTempOutOfRange();
-            }
+            printTempOutOfRange();
+            return;
         }
-        else
+        // The mode check and the store share one masked window: an I2C
+        // SET_MODE open loop during the parse zeroes the setpoints (#94), and
+        // a store after it would heat at the next switch to closed loop
+        // (#105). The I2C handlers write the same field.
+        noInterrupts();
+        const bool closed = slice.mode == CLOSED_LOOP;
+        if (closed)
+            slice.relayHeater1.setpointTemperature = value;
+        interrupts();
+        if (!closed)
         {
             Serial.println(F("R1 temp only in CLOSED_LOOP"));
+            return;
         }
+        Serial.print(F("Relay 1 setpoint: "));
+        Serial.println(value);
     }
     else if (starts_with_P(cmd, PSTR("R2TEMP=")))
     {
         if (refuse_while_held())
             return;
-        if (slice.mode == CLOSED_LOOP)
+        float value;
+        if (!bsc::parseFloat(after_prefix_P(cmd, PSTR("R2TEMP=")), 0.0f, (float)RLHT_SETPOINT_MAX_C, &value))
         {
-            float value;
-            if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2TEMP=")), 0.0f, (float)RLHT_SETPOINT_MAX_C, &value))
-            {
-                slice.relayHeater2.setpointTemperature = value;
-                Serial.print(F("Relay 2 setpoint: "));
-                Serial.println(value);
-            }
-            else
-            {
-                printTempOutOfRange();
-            }
+            printTempOutOfRange();
+            return;
         }
-        else
+        noInterrupts(); // as R1TEMP=
+        const bool closed = slice.mode == CLOSED_LOOP;
+        if (closed)
+            slice.relayHeater2.setpointTemperature = value;
+        interrupts();
+        if (!closed)
         {
             Serial.println(F("R2 temp only in CLOSED_LOOP"));
+            return;
         }
+        Serial.print(F("Relay 2 setpoint: "));
+        Serial.println(value);
     }
     else if (starts_with_P(cmd, PSTR("R1TIME=")))
     {
         if (refuse_while_held())
             return;
-        if (slice.mode == OPEN_LOOP)
+        float value;
+        if (!bsc::parseFloat(after_prefix_P(cmd, PSTR("R1TIME=")), 0.0f, (float)slice.relayHeater1.relayPeriod, &value))
         {
-            float value;
-            if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1TIME=")), 0.0f, (float)slice.relayHeater1.relayPeriod, &value))
-            {
-                slice.relayHeater1.relayOnTime = value;
-                Serial.print(F("R1 time: "));
-                Serial.print(value);
-                Serial.println(F("ms"));
-            }
-            else
-            {
-                Serial.print(F("Time range 0-"));
-                Serial.print(slice.relayHeater1.relayPeriod);
-                Serial.println(F("ms"));
-            }
+            Serial.print(F("Time range 0-"));
+            Serial.print(slice.relayHeater1.relayPeriod);
+            Serial.println(F("ms"));
+            return;
         }
-        else
+        // As R1TEMP=: an I2C SET_MODE closed loop during the parse must not
+        // be followed by an open-loop on-time (#105).
+        noInterrupts();
+        const bool open = slice.mode == OPEN_LOOP;
+        if (open)
+            slice.relayHeater1.relayOnTime = value;
+        interrupts();
+        if (!open)
         {
             Serial.println(F("R1 time only in OPEN_LOOP"));
+            return;
         }
+        Serial.print(F("R1 time: "));
+        Serial.print(value);
+        Serial.println(F("ms"));
     }
     else if (starts_with_P(cmd, PSTR("R2TIME=")))
     {
         if (refuse_while_held())
             return;
-        if (slice.mode == OPEN_LOOP)
+        float value;
+        if (!bsc::parseFloat(after_prefix_P(cmd, PSTR("R2TIME=")), 0.0f, (float)slice.relayHeater2.relayPeriod, &value))
         {
-            float value;
-            if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2TIME=")), 0.0f, (float)slice.relayHeater2.relayPeriod, &value))
-            {
-                slice.relayHeater2.relayOnTime = value;
-                Serial.print(F("R2 time: "));
-                Serial.print(value);
-                Serial.println(F("ms"));
-            }
-            else
-            {
-                Serial.print(F("Time range 0-"));
-                Serial.print(slice.relayHeater2.relayPeriod);
-                Serial.println(F("ms"));
-            }
+            Serial.print(F("Time range 0-"));
+            Serial.print(slice.relayHeater2.relayPeriod);
+            Serial.println(F("ms"));
+            return;
         }
-        else
+        noInterrupts(); // as R1TIME=
+        const bool open = slice.mode == OPEN_LOOP;
+        if (open)
+            slice.relayHeater2.relayOnTime = value;
+        interrupts();
+        if (!open)
         {
             Serial.println(F("R2 time only in OPEN_LOOP"));
+            return;
         }
+        Serial.print(F("R2 time: "));
+        Serial.print(value);
+        Serial.println(F("ms"));
     }
     else if (starts_with_P(cmd, PSTR("R1TC=")))
     {
@@ -274,7 +289,7 @@ static void processCommand(char *cmd)
         float value;
         if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KP=")), 0.0f, 65.535f, &value))
         {
-            slice.relayHeater1.Kp = value;
+            storeMasked(slice.relayHeater1.Kp, value);
             Serial.print(F("R1 Kp: "));
             Serial.println(value);
         }
@@ -288,7 +303,7 @@ static void processCommand(char *cmd)
         float value;
         if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KI=")), 0.0f, 65.535f, &value))
         {
-            slice.relayHeater1.Ki = value;
+            storeMasked(slice.relayHeater1.Ki, value);
             Serial.print(F("R1 Ki: "));
             Serial.println(value);
         }
@@ -302,7 +317,7 @@ static void processCommand(char *cmd)
         float value;
         if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KD=")), 0.0f, 65.535f, &value))
         {
-            slice.relayHeater1.Kd = value;
+            storeMasked(slice.relayHeater1.Kd, value);
             Serial.print(F("R1 Kd: "));
             Serial.println(value);
         }
@@ -316,7 +331,7 @@ static void processCommand(char *cmd)
         float value;
         if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KP=")), 0.0f, 65.535f, &value))
         {
-            slice.relayHeater2.Kp = value;
+            storeMasked(slice.relayHeater2.Kp, value);
             Serial.print(F("R2 Kp: "));
             Serial.println(value);
         }
@@ -330,7 +345,7 @@ static void processCommand(char *cmd)
         float value;
         if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KI=")), 0.0f, 65.535f, &value))
         {
-            slice.relayHeater2.Ki = value;
+            storeMasked(slice.relayHeater2.Ki, value);
             Serial.print(F("R2 Ki: "));
             Serial.println(value);
         }
@@ -344,7 +359,7 @@ static void processCommand(char *cmd)
         float value;
         if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KD=")), 0.0f, 65.535f, &value))
         {
-            slice.relayHeater2.Kd = value;
+            storeMasked(slice.relayHeater2.Kd, value);
             Serial.print(F("R2 Kd: "));
             Serial.println(value);
         }
@@ -358,7 +373,12 @@ static void processCommand(char *cmd)
         long value;
         if (bsc::parseLong(after_prefix_P(cmd, PSTR("R1PERIOD=")), RLHT_PERIOD_MIN_MS, RLHT_PERIOD_MAX_MS, &value))
         {
+            // The pending period is two byte stores on AVR, and the I2C
+            // SET_PERIODS handler writes it too: a frame between them would
+            // leave a mix, such as 16 ms from 10000 and 100 (#105).
+            noInterrupts();
             setRelayPeriod(1, (uint16_t)value);
+            interrupts();
             Serial.print(F("R1 period: "));
             Serial.print((int)value);
             Serial.println(F("ms"));
@@ -373,7 +393,9 @@ static void processCommand(char *cmd)
         long value;
         if (bsc::parseLong(after_prefix_P(cmd, PSTR("R2PERIOD=")), RLHT_PERIOD_MIN_MS, RLHT_PERIOD_MAX_MS, &value))
         {
+            noInterrupts(); // as R1PERIOD=
             setRelayPeriod(2, (uint16_t)value);
+            interrupts();
             Serial.print(F("R2 period: "));
             Serial.print((int)value);
             Serial.println(F("ms"));
