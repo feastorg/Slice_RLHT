@@ -162,6 +162,29 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **Serial commands no longer race an I2C frame** (#105).
+  - `R1TEMP=` checked closed loop, parsed the number with interrupts on, then
+    stored it. A `SET_MODE` open loop landing during the parse zeroed the
+    setpoints (#94), and the store then left a positive one in open loop, to
+    heat at the next switch to closed loop. `R1TIME=` had the same gap the
+    other way: an open-loop on-time stored after a `SET_MODE` closed loop.
+    Each now parses first, then checks the mode and stores in one masked
+    window, as Slice_DCMT's `M1PWM=` does. A bad number now gets the range
+    reply in either mode.
+  - `R1PERIOD=` wrote the 16-bit pending period one byte at a time with
+    interrupts on. A `SET_PERIODS` between the two stores left a mix:
+    `R1PERIOD=10000` against `SET_PERIODS 100` gave 16 ms. The gains
+    (`R1KP=` and the rest, four bytes each) could be mixed with a `SET_PID`
+    the same way. Both are now stored with interrupts masked.
+  - `WDOG=` cleared the commands-only flag, then armed. A commands-only
+    `SET_WATCHDOG` between the two left the serial timeout with the I2C
+    flag, a lease neither side sent. Both steps now share one masked window.
+  - `test_serial_races` delivers a `SET_MODE` frame from inside the serial
+    parse and a `SET_WATCHDOG` just before `WDOG=` arms (link-time wraps of
+    `bsc::parseFloat` and `CommandWatchdog::arm`). The host stubs now hold a
+    frame that arrives with interrupts masked until they are unmasked.
+    Against the old code it fails 6 checks. The byte-level stores cannot interleave on the host; in
+    the `gen1_nano` build each now sits between `cli` and `sei`.
 - **A relay switches at most once on and once off per relay period.** The
   on-time is recomputed on every thermocouple reading. The relay was on
   whenever the time elapsed in the period was below the current on-time. At

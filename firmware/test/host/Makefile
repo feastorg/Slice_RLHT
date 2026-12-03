@@ -36,7 +36,7 @@ FW_SRC   := $(wildcard $(FW)/src/*.cpp) $(PIDLIB)/PID_v1.cpp $(wildcard $(CORE)/
 CRUMBS_OBJ := $(OUT)/crumbs_core.o $(OUT)/crumbs_crc.o $(OUT)/crc8_nibble.o
 # test_status_led runs once per e-stop case (the test target); the others
 # run once.
-SINGLE   := test_relay_edges test_period_change test_pid_percent test_dispatch test_estop_hold test_watchdog_trip test_serial_burst test_serial_numbers test_set_pid_length test_setpoint_limits test_open_loop_setpoints test_heater_faults test_watchdog_lease test_pid_sample test_tc_select test_status_led_hold test_mask_rate
+SINGLE   := test_serial_races test_relay_edges test_period_change test_pid_percent test_dispatch test_estop_hold test_watchdog_trip test_serial_burst test_serial_numbers test_set_pid_length test_setpoint_limits test_open_loop_setpoints test_heater_faults test_watchdog_lease test_pid_sample test_tc_select test_status_led_hold test_mask_rate
 TESTS    := $(SINGLE) test_status_led
 
 .PHONY: all test clean check-libdeps FORCE
@@ -65,11 +65,14 @@ $(OUT)/%.o: $(CRUMBS)/crc/%.c $(STAMP) | check-libdeps
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(CRUMBS) -I$(CRUMBS)/crc -c $< -o $@
 
+# test_serial_races delivers I2C frames from inside a serial command.
+LDFLAGS_test_serial_races := -Wl,--wrap=_ZN3bsc10parseFloatEPKcffPf -Wl,--wrap=_ZN3bsc15CommandWatchdog3armEtm
+
 # $(1) env, $(2) test
 define TEST_template
 $(OUT)/$(1)/$(2): $(2).cpp host.cpp host.h $(FW_SRC) $(wildcard $(FW)/include/*.h) $(wildcard stubs/*.h stubs/avr/*.h) $(CRUMBS_OBJ) $(STAMP)
 	@mkdir -p $(OUT)/$(1)
-	$(CXX) $(CXXFLAGS) $(FLAGS_$(1)) $(INCLUDES) $(2).cpp host.cpp $(FW_SRC) $(CRUMBS_OBJ) -o $$@
+	$(CXX) $(CXXFLAGS) $(FLAGS_$(1)) $(INCLUDES) $(2).cpp host.cpp $(FW_SRC) $(CRUMBS_OBJ) $(LDFLAGS_$(2)) -o $$@
 endef
 $(foreach e,$(ENVS),$(foreach t,$(TESTS),$(eval $(call TEST_template,$(e),$(t)))))
 

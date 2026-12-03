@@ -186,6 +186,8 @@ static void computeHeater(PID &pid, double &pidSetpoint, double &pidInput, doubl
         readingPending = false;
 }
 
+// Called from the I2C handler, with interrupts off, and from serial, which
+// masks the call (#105).
 void setRelayPeriod(uint8_t relayId, uint16_t periodMs)
 {
     uint16_t p = clampRelayPeriod(periodMs);

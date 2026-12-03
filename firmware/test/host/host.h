@@ -15,6 +15,13 @@ extern unsigned long host_now;
 // window it opens. bread-slice-core's BSC_ATOMIC blocks are not counted.
 extern unsigned long host_masked_windows;
 
+// Whether the firmware has interrupts masked (noInterrupts() without its
+// interrupts() yet), and an interrupt held until they are unmasked:
+// interrupts() runs it, as a pending interrupt fires at sei. Neither is set
+// by bread-slice-core's BSC_ATOMIC blocks.
+extern bool host_irq_masked;
+extern void (*host_pending_irq)();
+
 // Level of the e-stop input (pin ESTOP). HIGH is released: the firmware uses
 // the internal pull-up and asserts on LOW.
 extern int host_estop_level;
