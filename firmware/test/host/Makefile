@@ -65,8 +65,8 @@ $(OUT)/%.o: $(CRUMBS)/crc/%.c $(STAMP) | check-libdeps
 	@mkdir -p $(OUT)
 	$(CC) $(CFLAGS) -I$(CRUMBS) -I$(CRUMBS)/crc -c $< -o $@
 
-# test_serial_races delivers an I2C frame from inside the serial parse.
-LDFLAGS_test_serial_races := -Wl,--wrap=_ZN3bsc10parseFloatEPKcffPf
+# test_serial_races delivers I2C frames from inside a serial command.
+LDFLAGS_test_serial_races := -Wl,--wrap=_ZN3bsc10parseFloatEPKcffPf -Wl,--wrap=_ZN3bsc15CommandWatchdog3armEtm
 
 # $(1) env, $(2) test
 define TEST_template

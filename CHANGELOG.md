@@ -176,9 +176,14 @@ This project did not use formal release tags through most of its history, so thi
     `R1PERIOD=10000` against `SET_PERIODS 100` gave 16 ms. The gains
     (`R1KP=` and the rest, four bytes each) could be mixed with a `SET_PID`
     the same way. Both are now stored with interrupts masked.
+  - `WDOG=` cleared the commands-only flag, then armed. A commands-only
+    `SET_WATCHDOG` between the two left the serial timeout with the I2C
+    flag, a lease neither side sent. Both steps now share one masked window.
   - `test_serial_races` delivers a `SET_MODE` frame from inside the serial
-    parse (a link-time wrap of `bsc::parseFloat`). Against the old code it
-    fails 5 checks. The byte-level stores cannot interleave on the host; in
+    parse and a `SET_WATCHDOG` just before `WDOG=` arms (link-time wraps of
+    `bsc::parseFloat` and `CommandWatchdog::arm`). The host stubs now hold a
+    frame that arrives with interrupts masked until they are unmasked.
+    Against the old code it fails 6 checks. The byte-level stores cannot interleave on the host; in
     the `gen1_nano` build each now sits between `cli` and `sei`.
 - **A relay switches at most once on and once off per relay period.** The
   on-time is recomputed on every thermocouple reading. The relay was on

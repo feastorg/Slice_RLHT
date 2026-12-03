@@ -15,8 +15,23 @@ crumbs_context_t *host_ctx = nullptr;
 
 unsigned long millis() { return host_now; }
 unsigned long host_masked_windows = 0;
-void noInterrupts() { host_masked_windows++; }
-void interrupts() {}
+bool host_irq_masked = false;
+void (*host_pending_irq)() = nullptr;
+void noInterrupts()
+{
+    host_masked_windows++;
+    host_irq_masked = true;
+}
+void interrupts()
+{
+    host_irq_masked = false;
+    if (host_pending_irq)
+    {
+        void (*irq)() = host_pending_irq;
+        host_pending_irq = nullptr;
+        irq();
+    }
+}
 void pinMode(uint8_t, uint8_t) {}
 
 void digitalWrite(uint8_t pin, uint8_t val)

@@ -414,9 +414,13 @@ static void processCommand(char *cmd)
             return;
         }
         // Re-arms without clearing a trip, as SET_WATCHDOG does, and ends a
-        // commands-only lease, as the 2-byte SET_WATCHDOG does.
+        // commands-only lease, as the 2-byte SET_WATCHDOG does. Both in one
+        // masked window: a SET_WATCHDOG between them would leave this
+        // timeout with its commands-only flag (#105).
+        noInterrupts();
         watchdogCommandsOnly = false;
         commandWatchdog.arm((uint16_t)v, millis());
+        interrupts();
         Serial.print(F("WDOG-> "));
         if (v == 0)
             Serial.println(F("disarmed"));
