@@ -5858,7 +5858,7 @@
 				)
 			)
 		)
-		(property "Value" "T15A 5x20 ceramic"
+		(property "Value" "T16A 0001.2516"
 			(at 76.2 91.44 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5879,7 +5879,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.schurter.com/en/datasheet/typ_SPT_5x20.pdf"
 			(at 76.2 88.9 90)
 			(hide yes)
 			(show_name no)
@@ -6968,7 +6968,7 @@
 		)
 		(uuid "7e06e8cb-5d78-4d8d-9a36-991037b8c056")
 	)
-	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks in normal operation; K_B carries the load while on.\nOn E-stop or HTR_EN low K_S and K_B open together, with the gate drive removed, and a relay\ncontact breaks the load (G2RL-1A-E: 30,000 ops at 16 A 250 VAC resistive, J117-E1-17 p3).\nRV1 (710 V at 25 A, TDK SIOV 2018-03 p10) clamps across the pair, so Q4 and U8 are\nrated 800 V (Q4 T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms, ST DS12734 Rev 1 p2; MOC3083M/D p3).\nMains copper: 2 oz, >= 4.13 mm (IPC-2221, 15 A, 20 °C rise, 2 oz), one layer or combined.\n1.5 mm between mains nets, 5.6 mm to SELV (8 mm barrier),\n8.1 mm from the hole edge."
+	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks in normal operation; K_B carries the load while on.\nOn E-stop or HTR_EN low K_S and K_B open together, with the gate drive removed, and a relay\ncontact breaks the load (G2RL-1A-E: 30,000 ops at 16 A 250 VAC resistive, J117-E1-17 p3).\nRV1 (710 V at 25 A, TDK SIOV 2018-03 p10) clamps across the pair, so Q4 and U8 are\nrated 800 V (Q4 T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms, ST DS12734 Rev 1 p2; MOC3083M/D p3).\nMains copper: 2 oz, >= 4.5 mm (IPC-2221, 16 A, 20 °C rise, 2 oz), one layer or combined.\nF1 (Schurter SPT T16A, 1500 A2s) protects the wiring, not Q4 (95 A2s): a short can fail Q4 first.\n1.5 mm between mains nets, 5.6 mm to SELV (8 mm barrier),\n8.1 mm from the hole edge."
 		(exclude_from_sim no)
 		(at 262.89 38.1 0)
 		(effects

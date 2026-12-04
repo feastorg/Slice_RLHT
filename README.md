@@ -28,7 +28,7 @@ The heater current passes through a series safety relay and then a triac with a
 bypass relay across it:
 
 ```
-L_IN -> F1 (T15A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
+L_IN -> F1 (T16A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
                                 MOV RV1 across the pair
 ```
 
@@ -96,7 +96,10 @@ that joint and its strain relief.
 - **J5:** Phoenix SPT 2,5/2-H-5,0 push-in terminal, 2.5 mm² wire with
   ferrules: switched L in and L out.
 - **J2, J3:** thermocouple terminals, type K, + and - as marked.
-- **F1:** 5×20 mm ceramic T15A fuse in clips.
+- **F1:** Schurter 0001.2516, a 5×20 mm ceramic T16A time-lag fuse, 250 VAC, in
+  Keystone 3517 clips (15 A UL; the channel is rated 10 A). It protects the
+  wiring, not the triac: it melts at 1500 A²s (Schurter SPT 5x20, at 160 A) and
+  Q4 is rated 95 A²s, so a short circuit can fail Q4 before F1 opens.
 
 ## Required: an external thermal cutoff
 
@@ -140,7 +143,7 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
 - **Mains copper:** 2 oz, poured on both layers and solid-connected to the
   pads. Every conductor the fuse protects (L_IN, L_FUSED, SW, the triac
   branch, L_OUT and the MOV feed) carries the fuse rating: IPC-2221 needs
-  4.13 mm on one external layer for 15 A at a 20 °C rise in 2 oz, and the
+  4.5 mm on one external layer for 16 A at a 20 °C rise in 2 oz, and the
   narrowest point of each meets that on one layer. Confirm on the bench. If a
   board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
 - **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, with
@@ -158,8 +161,6 @@ Schematic sheets: `nano_bus` (Nano, bus, 5 V supply, level shifters),
 
 ## Open design questions
 
-- Fuse I²t co-ordination with Q4 (95 A²s) is unverified, and a T15A 5×20 fuse
-  likely lets through more.
 - If K_B fails to close, the triac carries the full current continuously
   (about 11 W at 10 A, beyond its unheatsinked rating), and SENSE cannot tell
   that from a closed K_B.
