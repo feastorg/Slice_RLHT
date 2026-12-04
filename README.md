@@ -159,11 +159,13 @@ Schematic sheets: `nano_bus` (Nano, bus, 5 V supply, level shifters),
 `estop_power` (E-stop interlock, +12V_SW, 3.3 V), `mains` (the switch), and
 `thermocouple` (used twice, TC1 and TC2).
 
-## Open design questions
+## If K_B fails to close
 
-- If K_B fails to close, the triac carries the full current continuously
-  (about 11 W at 10 A, beyond its unheatsinked rating), and SENSE cannot tell
-  that from a closed K_B.
+The triac carries the load only while the firmware drives it. The planned
+sequence turns its LED off at t0 + 45 ms, and SENSE then reads open where it
+should read closed, so the firmware can raise a fault. Firmware that kept
+refreshing TRIAC_DRV past that point would leave the triac on at the full
+current: about 11 W at 10 A, beyond its unheatsinked rating.
 
 ## Board generations
 
@@ -197,7 +199,9 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
 - the start-up self-test: raise HTR_EN and wait 30 ms (K_S closes at zero
   current); SENSE must read open; gate the triac for one half-cycle and SENSE
   must read closed;
-- faults: stuck closed (drop HTR_EN, which opens K_S), and load or TCO open;
+- faults: stuck closed (drop HTR_EN, which opens K_S), K_B not closed (SENSE
+  open after t0 + 45 ms), and load or TCO open;
+- never refreshing TRIAC_DRV past t0 + 45 ms while K_B should be closed;
 - a K_B operation counter in EEPROM, written every 1000 operations;
 - new GET_CAPS bits, fault bits and a relay count in `rlht_ops`
   (bread-crumbs-contracts), as a follow-up there.
