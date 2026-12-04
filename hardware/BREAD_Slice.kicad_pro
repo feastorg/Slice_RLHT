@@ -155,7 +155,7 @@
         "max_error": 0.005,
         "min_clearance": 0.1,
         "min_connection": 0.0,
-        "min_copper_edge_clearance": 0.025,
+        "min_copper_edge_clearance": 0.3,
         "min_groove_width": 0.0,
         "min_hole_clearance": 0.25,
         "min_hole_to_hole": 0.25,
@@ -553,18 +553,37 @@
       },
       {
         "bus_width": 12,
-        "clearance": 1.25,
+        "clearance": 0.5,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
-        "line_style": 1,
+        "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "HV Relay",
+        "name": "Mains",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 0,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
-        "track_width": 3.0,
+        "track_width": 1.0,
+        "tuning_profile": "",
+        "via_diameter": 1.2,
+        "via_drill": 0.6,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "Power",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 1,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.5,
         "tuning_profile": "",
         "via_diameter": 0.8,
         "via_drill": 0.4,
@@ -578,60 +597,24 @@
     "netclass_assignments": null,
     "netclass_patterns": [
       {
-        "netclass": "",
-        "pattern": ""
+        "netclass": "Mains",
+        "pattern": "/Mains switch/AC_*"
       },
       {
-        "netclass": "HV Relay",
-        "pattern": "NC2"
+        "netclass": "Power",
+        "pattern": "+12V"
       },
       {
-        "netclass": "HV Relay",
-        "pattern": "NO2"
+        "netclass": "Power",
+        "pattern": "+5V"
       },
       {
-        "netclass": "HV Relay",
-        "pattern": "ESTOP2"
+        "netclass": "Power",
+        "pattern": "+3V3"
       },
       {
-        "netclass": "HV Relay",
-        "pattern": "HV Line"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "ESTOPA2"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "IN2"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "ESTOPB2"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "FUSE2"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "NC1"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "NO1"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "IN1"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "ESTOP1"
-      },
-      {
-        "netclass": "HV Relay",
-        "pattern": "FUSE1"
+        "netclass": "Power",
+        "pattern": "/Mains switch/+12V_SW"
       }
     ]
   },
@@ -782,20 +765,24 @@
       "BREAD_Slice"
     ],
     [
-      "8ccc5ac1-8745-4550-adab-e2f45b961b48",
-      "MAX31855K"
+      "0784e0e5-f68e-5b22-9bbf-9f8d9ffd96d3",
+      "Nano and bus"
     ],
     [
-      "b47faf23-261e-4e47-922b-3d67aaa3d8dc",
-      "MAX31855K1"
+      "173ee970-a42c-599d-8cb8-aed2168b0695",
+      "E-stop and power"
     ],
     [
-      "bc4e269f-1dfe-4e8a-b0a0-594bd2f17a4d",
-      "Relay"
+      "16e4a1fb-797b-5160-b3b9-ff9f98ef19ea",
+      "Mains switch"
     ],
     [
-      "6b526c5a-a24f-46e9-a481-78bb38a66ba0",
-      "Relay1"
+      "5e027a41-f845-51d6-b5db-892d7b59857d",
+      "TC1"
+    ],
+    [
+      "71f64c42-b858-5912-98ac-12aa6090d56e",
+      "TC2"
     ]
   ],
   "text_variables": {},
