@@ -128,7 +128,7 @@ case design is a pending follow-up in bread-mechanical.
 
 S format, 70 × 100 mm, two layers of 2 oz copper.
 
-- **Isolation barrier:** an L-shaped band 8 mm wide with no copper on either
+- **Isolation barrier:** a stepped band 8 mm wide with no copper on either
   layer separates the mains block (top right) from the SELV side (left column
   and the thermocouple block, bottom right). The relays and both optos
   straddle it.
@@ -150,10 +150,10 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   its T pins within 3 mm of the terminal pins (pad edge to pad edge;
   4.85-5.01 mm centre to centre), on a shared ground pour, and at least 25 mm
   from the relays and the triac (#86). U2, the nearer, is 36.4 mm from the triac's pads
-  and 49.5 mm from K2's (pad edge to pad edge; 38.6 and 52.1 mm from its
+  and 49.4 mm from K2's (pad edge to pad edge; 38.6 and 52.1 mm from its
   centre). The nearest mains copper to U2 is U9's AC_SNS3 pin at 10.9 mm and
   the AC_L_OUT sense-tap track at 13.0 mm. The status LED
-  (D1) sits 18.7 mm from U3.
+  (D1) sits 9.0 mm from U3.
 
 Schematic sheets: `nano_bus` (Nano, bus, 5 V supply, level shifters),
 `estop_power` (E-stop interlock, +12V_SW, 3.3 V), `mains` (the switch), and
