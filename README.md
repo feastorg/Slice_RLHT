@@ -186,7 +186,7 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   driver (#22, #8), and the ESTOP_SNS and HTR_EN pins;
 - the G3 pin map: D2 ESTOP_SNS, D6 KB_DRV, D7 TRIAC_DRV, D8 HTR_EN, D9 SENSE,
   D10 CS1, D12 MISO, D13 SCK (hardware SPI), A0 CS2;
-- the hybrid sequencer, run from a 1 ms timer interrupt (#39). Turn on: triac
+- the hybrid sequencer, run from a 1 ms timer interrupt (#109). Turn on: triac
   LED at t0, K_B coil at t0 + 20 ms, LED off at t0 + 45 ms. Turn off: LED at
   T_on − 40 ms, coil off at T_on − 35 ms, LED off at T_on;
 - refreshing TRIAC_DRV (a short low pulse every 5 ms at most) while the triac
