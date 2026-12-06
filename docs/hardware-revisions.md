@@ -11,7 +11,7 @@ Which board generation is which, and how their pins differ.
 |---|---|---|---|---|
 | **Gen1** | `archive/hw_archive/osf_2022-05-19`, `osf_2022-06-30`, `osf_2023-02-01`, `osf_2023-12-06` | 1 | 2× MAX6675 | `gen1_nano`, `gen1_nanoevery` |
 | **Gen2** | `archive/hw_archive/finn_recent` | 2 | 2× MAX6675 | `gen2_nano`, `gen2_nanoevery` |
-| — | `hardware/` (current KiCad) | 2 | 2× MAX31855K | **None** (#22) |
+| **G3** | `hardware/` | 1 AC channel: triac, bypass relay K_B, safety relay K_S | 2× MAX31855K at 3.3 V | **None yet** (#22) |
 
 `hardware/` is not gen2. It uses MAX31855K converters, which the firmware's
 MAX6675 driver cannot read, and routes the thermocouple pins differently.
@@ -20,17 +20,19 @@ MAX6675 driver cannot read, and routes the thermocouple pins differently.
 
 Each net below is the Nano `A1` pad's net, read out of the PCB.
 
-| Arduino pin | Gen1 | Gen2 | `hardware/` |
+| Arduino pin | Gen1 | Gen2 | G3 (`hardware/`) |
 |---|---|---|---|
-| D2 | `/E_STOP` | `/E_STOP` | `/E_STOP` |
-| D5 | — | `/LED` | `/LED` |
-| D6 | `/PWM` (relay K1) | `/Relay1` | `/Relay1` |
-| D7 | — | `/Relay2` | `/Relay2` |
-| D8, D9 | — | — | — |
-| D10 | `/SS1` | `/SS1` | `/TC_CLK` |
-| D11 | `/SS2` | `/SS2` | `/SS2` |
-| D12 | `/TC_DATA` | `/TC_DATA` | `/TC_DATA` |
-| D13 | `/TC_CLK` | `/TC_CLK` | `/SS1` |
+| D2 | `/E_STOP` | `/E_STOP` | `ESTOP_SNS` (buffered E_STOP, read only) |
+| D5 | — | `/LED` | `LED` |
+| D6 | `/PWM` (relay K1) | `/Relay1` | `KB_DRV` (bypass relay K_B) |
+| D7 | — | `/Relay2` | `TRIAC_DRV` (opto-triac, AC-coupled) |
+| D8 | — | — | `HTR_EN` |
+| D9 | — | — | `SENSE` (opto across the switch) |
+| D10 | `/SS1` | `/SS1` | `CS1` |
+| D11 | `/SS2` | `/SS2` | — (MOSI, unused) |
+| D12 | `/TC_DATA` | `/TC_DATA` | `MISO` (SO through U7) |
+| D13 | `/TC_CLK` | `/TC_CLK` | `SCK` |
+| A0 | — | — | `CS2` |
 
 — is unconnected.
 

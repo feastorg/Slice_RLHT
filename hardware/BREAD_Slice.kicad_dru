@@ -1,0 +1,42 @@
+(version 1)
+
+# Mains spacing for the G3 AC heater slice (one channel, 240 VAC).
+# IEC 60664-1 at OVC III, PD2, material group III, 250 V, read through
+# TI SLUP421 Tables F.1, F.2 and F.4:
+#   reinforced, mains to SELV  5.6 mm (clearance and creepage)
+#   functional, within mains   1.5 mm
+# The 8 mm copper-free barrier is a rule area in the board; these rules
+# check every pair of items on both layers.
+# Mains nets are the "Mains" netclass: /Mains switch/AC_* (mains.kicad_sch).
+# The board switches L only; N and PE do not reach it.
+
+(rule "mains to SELV clearance"
+	(constraint clearance (min 5.6mm))
+	(condition "A.NetClass == 'Mains' && B.NetClass != 'Mains' && B.NetName != '' && B.NetName != 'unconnected-*'"))
+
+(rule "mains to SELV creepage"
+	(constraint creepage (min 5.6mm))
+	(condition "A.NetClass == 'Mains' && B.NetClass != 'Mains' && B.NetName != '' && B.NetName != 'unconnected-*'"))
+
+(rule "mains functional"
+	(constraint clearance (min 1.5mm))
+	(condition "A.NetClass == 'Mains' && B.NetClass == 'Mains'"))
+
+# SFH620A LED pins: AC_SNS3 sits one LED forward voltage (about 1.2 V) from
+# AC_L_OUT, and the DIP-4 pin pitch fixes the gap at 0.94 mm. Only U9's own
+# pads get the exception; other AC_SNS3 and AC_L_OUT copper keeps 1.5 mm.
+(rule "SFH620A LED pin pitch"
+	(constraint clearance (min 0.9mm))
+	(condition "A.NetName == '/Mains switch/AC_SNS3' && B.NetName == '/Mains switch/AC_L_OUT' && A.Reference == 'U9' && B.Reference == 'U9'"))
+
+# The board edge is SELV: what lies beyond it can be touched.
+(rule "mains to board edge"
+	(condition "A.NetClass == 'Mains'")
+	(constraint edge_clearance (min 5.6mm)))
+
+# Mounting holes: the screw head or standoff fills the 5 mm keep-out,
+# so mains copper stays 5.6 mm beyond it: 10.6 mm from the hole
+# centre, 8.1 mm from the 5 mm hole's edge.
+(rule "mains to mounting holes"
+	(condition "A.NetClass == 'Mains' && B.Reference == 'H?'")
+	(constraint hole_clearance (min 8.1mm)))
