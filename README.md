@@ -1,13 +1,7 @@
-# Slice RLHT
+# Relay Heater Controller (RLHT)
 
 The AC heater slice for BREAD: one mains heater channel under PID control, with
 two thermocouple inputs.
-
-> **Mains voltage.** This board switches up to 240 VAC. Build, wire and test it
-> only inside the mains case variant, with the cover screwed down and the cord
-> unplugged whenever the case is open.
-
-## What it does
 
 RLHT drives one resistive AC heater from a BREAD backplane:
 
@@ -21,6 +15,108 @@ RLHT drives one resistive AC heater from a BREAD backplane:
 The other heating and switching slices: HEAT drives DC heaters (12-24 V) with
 MOSFETs, RLAY switches general on/off loads with relays, and the THRM slices
 only read temperatures. Mains is allowed only on RLAY and RLHT.
+
+**Board:** S, 70 × 100 mm · **MCU:** Arduino Nano, socketed ·
+**Generation:** G3 · details in [`slice.yaml`](slice.yaml)
+
+**Site:** [schematic, board renders, fab outputs and case](https://feastorg.github.io/Slice_RLHT/)
+
+**Safety:** switches one heater at up to 240 VAC, 10 A continuous. Build, wire
+and test it only inside the mains case variant, with the cover screwed down and
+the cord unplugged whenever the case is open. Read [Wiring](#wiring),
+[the thermal cutoff](#required-an-external-thermal-cutoff) and
+[thermocouple probes](#thermocouple-probes-on-mains-heaters) before wiring.
+
+## Connections
+
+The mains terminal and the thermocouple terminals sit on the right-hand edge,
+top to bottom.
+
+| Ref | Label on the board | What it carries |
+| --- | --- | --- |
+| J5 | L IN / L OUT | pin 2 (L IN): mains line in; pin 1 (L OUT): switched line out to the heater. Mains. |
+| J2 | TC1 | control thermocouple, type K: pin 1 T−, pin 2 T+ |
+| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 1 T−, pin 2 T+ |
+
+F1 (T16A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
+solder jumper beside the bus socket; see [E-stop](#e-stop).
+
+## Nano pin map
+
+| Pin | Net | Purpose |
+| --- | --- | --- |
+| D2 | ESTOP_SNS | E-stop input, LOW = stop (buffered) |
+| D3 | INT | bus interrupt |
+| D4 | SYNC | bus sync |
+| D5 | LED | WS2812B status LED (D1) |
+| D6 | KB_DRV | bypass relay K_B coil |
+| D7 | TRIAC_DRV | opto-triac LED, AC-coupled (edge refresh) |
+| D8 | HTR_EN | heater enable, ANDed with E-stop into +12V_SW |
+| D9 | SENSE | AC-input opto across the switch (U9) |
+| D10 | CS1 | TC1 MAX31855K chip select |
+| D12 / D13 | MISO / SCK | hardware SPI to both MAX31855K |
+| A0 | CS2 | TC2 MAX31855K chip select |
+| A4 / A5 | I2C_DAT / I2C_CLK | bus I2C |
+
+## Status
+
+- Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
+  Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
+  boards are built and in use: the bench records run on them.
+- Tested: the firmware on gen1 and gen2 boards, in the
+  [bench records](docs/bench/README.md). Nothing on G3.
+- Known issues: the open issues, among them
+  [#109](https://github.com/feastorg/Slice_RLHT/issues/109) (the G3 firmware
+  profile), [#19](https://github.com/feastorg/Slice_RLHT/issues/19) (pre-fab
+  review), [#86](https://github.com/feastorg/Slice_RLHT/issues/86),
+  [#88](https://github.com/feastorg/Slice_RLHT/issues/88),
+  [#70](https://github.com/feastorg/Slice_RLHT/issues/70),
+  [#52](https://github.com/feastorg/Slice_RLHT/issues/52),
+  [#49](https://github.com/feastorg/Slice_RLHT/issues/49),
+  [#26](https://github.com/feastorg/Slice_RLHT/issues/26),
+  [#22](https://github.com/feastorg/Slice_RLHT/issues/22),
+  [#45](https://github.com/feastorg/Slice_RLHT/issues/45),
+  [#10](https://github.com/feastorg/Slice_RLHT/issues/10) and
+  [#8](https://github.com/feastorg/Slice_RLHT/issues/8); see
+  [all open issues](https://github.com/feastorg/Slice_RLHT/issues).
+
+## Use
+
+Firmware: `firmware/` in this repo, a PlatformIO project with gen1 and gen2
+profiles (see [`firmware/README.md`](firmware/README.md)). Those builds enable
+the Nano's internal pull-up on the e-stop, as a G2 board needs. A G3 profile
+must read the e-stop (D2) with no internal pull-up, as
+[Slice firmware](https://github.com/feastorg/bread-infra/blob/main/spec/slice/firmware.md#e-stop-input)
+requires of a G3 board.
+
+### Firmware status
+
+The gen3 firmware is not written yet. This revision is hardware only; the
+existing gen1 and gen2 profiles do not run a G3 board. Open items:
+
+- an `RLHT_HW_GEN=3` profile: one channel, both thermocouples, the MAX31855
+  driver (#22, #8), and the ESTOP_SNS and HTR_EN pins;
+- the G3 pin map: D2 ESTOP_SNS, D6 KB_DRV, D7 TRIAC_DRV, D8 HTR_EN, D9 SENSE,
+  D10 CS1, D12 MISO, D13 SCK (hardware SPI), A0 CS2;
+- the hybrid sequencer, run from a 1 ms timer interrupt (#109). Turn on: triac
+  LED at t0, K_B coil at t0 + 20 ms, LED off at t0 + 45 ms. Turn off: LED at
+  T_on − 40 ms, coil off at T_on − 35 ms, LED off at T_on;
+- refreshing TRIAC_DRV (a short low pulse every 5 ms at most) while the triac
+  is to conduct, within the hardware gate limit (11 to 45 ms after the last
+  edge);
+- a minimum on and off time of 80 ms, with a sigma-delta remainder carried
+  forward;
+- the window period: 1 s or more, default 2 s, with 10 s or more suggested
+  above about 1 kW;
+- the start-up self-test: raise HTR_EN and wait 30 ms (K_S closes at zero
+  current); SENSE must read open; gate the triac for one half-cycle and SENSE
+  must read closed;
+- faults: stuck closed (drop HTR_EN, which opens K_S), K_B not closed (SENSE
+  open after t0 + 45 ms), and load or TCO open;
+- never refreshing TRIAC_DRV past t0 + 45 ms while K_B should be closed;
+- a K_B operation counter in EEPROM, written every 1000 operations;
+- new GET_CAPS bits, fault bits and a relay count in `rlht_ops`
+  (bread-crumbs-contracts), as a follow-up there.
 
 ## The hybrid switch
 
@@ -177,38 +273,18 @@ current: about 11 W at 10 A, beyond its unheatsinked rating.
 
 Details and pin maps: `docs/hardware-revisions.md`.
 
-## Firmware status
-
-The gen3 firmware is not written yet. This revision is hardware only; the
-existing gen1 and gen2 profiles do not run a G3 board. Open items:
-
-- an `RLHT_HW_GEN=3` profile: one channel, both thermocouples, the MAX31855
-  driver (#22, #8), and the ESTOP_SNS and HTR_EN pins;
-- the G3 pin map: D2 ESTOP_SNS, D6 KB_DRV, D7 TRIAC_DRV, D8 HTR_EN, D9 SENSE,
-  D10 CS1, D12 MISO, D13 SCK (hardware SPI), A0 CS2;
-- the hybrid sequencer, run from a 1 ms timer interrupt (#109). Turn on: triac
-  LED at t0, K_B coil at t0 + 20 ms, LED off at t0 + 45 ms. Turn off: LED at
-  T_on − 40 ms, coil off at T_on − 35 ms, LED off at T_on;
-- refreshing TRIAC_DRV (a short low pulse every 5 ms at most) while the triac
-  is to conduct, within the hardware gate limit (11 to 45 ms after the last
-  edge);
-- a minimum on and off time of 80 ms, with a sigma-delta remainder carried
-  forward;
-- the window period: 1 s or more, default 2 s, with 10 s or more suggested
-  above about 1 kW;
-- the start-up self-test: raise HTR_EN and wait 30 ms (K_S closes at zero
-  current); SENSE must read open; gate the triac for one half-cycle and SENSE
-  must read closed;
-- faults: stuck closed (drop HTR_EN, which opens K_S), K_B not closed (SENSE
-  open after t0 + 45 ms), and load or TCO open;
-- never refreshing TRIAC_DRV past t0 + 45 ms while K_B should be closed;
-- a K_B operation counter in EEPROM, written every 1000 operations;
-- new GET_CAPS bits, fault bits and a relay count in `rlht_ops`
-  (bread-crumbs-contracts), as a follow-up there.
-
 ## License
 
 GPL-3.0. See `LICENSE`.
+
+---
+
+<div align="center">
+  <p>
+    <img src="https://img.shields.io/badge/Developed_by-UWO--FAST-orange" alt="Developed by UWO-FAST">
+    <img src="https://img.shields.io/badge/Powered_by-Open_Source-blue" alt="Powered by Open Source">
+  </p>
+</div>
 
 ---
 
