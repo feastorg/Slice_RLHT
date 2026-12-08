@@ -5577,7 +5577,7 @@
 				(pins "1")
 			)
 		)
-		(attr smd)
+		(attr smd exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_text user "Heat Sink"
 			(at 0 -6.7 0)
@@ -10620,6 +10620,17 @@
 			(uuid "648daaab-3ca4-4dc6-ad65-5e5a0601054d")
 		)
 		(embedded_fonts no)
+		(model "${KMLIB_LOCAL}/3dmodels/IC_SMD.3dshapes/WS2812B-4020.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
 	)
 	(footprint "Package_TO_SOT_SMD:SOT-23-5"
 		(layer "F.Cu")
