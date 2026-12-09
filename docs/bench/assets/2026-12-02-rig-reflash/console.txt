@@ -1,0 +1,24 @@
+Console output from the controller and the workstation, copied from the
+session. No log files were saved.
+
+== Build (on the workstation) ==
+Slice_RLHT 257af38 gen1_nano [-DRLHT_NO_RISE_DELTA_C=-1.0e9] exit=0 warn=0 used 23746 bytes from 30720 bread-slice-core "version": "0.2.1"
+752a18e76aefbac160eb2822d18e6865  rlht-257af38-norise-off.hex
+
+== Before the flash: rlht_read.py state ==
+state RlhtStateResult(mode=1, flags=0, t1_deci_c=233, t2_deci_c=233, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+
+== Flash ==
+avrdude: device signature = 0x1e950f (probably m328p)
+avrdude: 23746 bytes of flash written
+avrdude: 23746 bytes of flash verified
+
+== After the flash: rlht_read.py ==
+version Version(crumbs_version=1700, major=1, minor=0, patch=0)
+caps schema=1 level=1 flags=0xffff
+state RlhtStateResult(mode=0, flags=0, t1_deci_c=230, t2_deci_c=223, sp1_deci_c=0, sp2_deci_c=0, on1_ms=0, on2_ms=0, period1_ms=1000, period2_ms=1000, tc_select=9, tc1=1, tc2=2, estop_count=0)
+faults BreadFaultsResult(faults=0)
+
+== After both DCMT flashes: rlht_read.py ==
+version Version(crumbs_version=1700, major=1, minor=0, patch=0)
+faults BreadFaultsResult(faults=0)

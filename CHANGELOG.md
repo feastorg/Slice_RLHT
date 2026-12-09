@@ -162,6 +162,62 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **Serial commands no longer race an I2C frame** (#105).
+  - `R1TEMP=` checked closed loop, parsed the number with interrupts on, then
+    stored it. A `SET_MODE` open loop landing during the parse zeroed the
+    setpoints (#94), and the store then left a positive one in open loop, to
+    heat at the next switch to closed loop. `R1TIME=` had the same gap the
+    other way: an open-loop on-time stored after a `SET_MODE` closed loop.
+    Each now parses first, then checks the mode and stores in one masked
+    window, as Slice_DCMT's `M1PWM=` does. A bad number now gets the range
+    reply in either mode.
+  - `R1PERIOD=` wrote the 16-bit pending period one byte at a time with
+    interrupts on. A `SET_PERIODS` between the two stores left a mix:
+    `R1PERIOD=10000` against `SET_PERIODS 100` gave 16 ms. The gains
+    (`R1KP=` and the rest, four bytes each) could be mixed with a `SET_PID`
+    the same way. Both are now stored with interrupts masked.
+  - `WDOG=` cleared the commands-only flag, then armed. A commands-only
+    `SET_WATCHDOG` between the two left the serial timeout with the I2C
+    flag, a lease neither side sent. Both steps now share one masked window.
+  - `test_serial_races` delivers a `SET_MODE` frame from inside the serial
+    parse and a `SET_WATCHDOG` just before `WDOG=` arms (link-time wraps of
+    `bsc::parseFloat` and `CommandWatchdog::arm`). The host stubs now hold a
+    frame that arrives with interrupts masked until they are unmasked.
+    Against the old code it fails 6 checks. The byte-level stores cannot interleave on the host; in
+    the `gen1_nano` build each now sits between `cli` and `sei`.
+- **A relay switches at most once on and once off per relay period.** The
+  on-time is recomputed on every thermocouple reading. The relay was on
+  whenever the time elapsed in the period was below the current on-time. At
+  high gain, one reading's step moves the on-time past the elapsed time and
+  back: at kp 50 % per C on a 10 s period, a 0.25 C step moves it 1.25 s. The
+  relay then followed each crossing, two to four clicks where one on and one
+  off were meant, which wears the mechanical relay. Now, once a relay has
+  turned off within a period, it stays off until the next period. A shorter
+  on-time, a hold or a setpoint of 0 still turns it off at once.
+  `test_relay_edges` counts the edges per period with the on-time jittering
+  across the elapsed time. Without the change it sees 4 in a period.
+- **A period change no longer steps a heater to full.** It used to clamp
+  the on-time to the new period and leave the PID's integral in ms. So 50 %
+  open-loop duty at 10 s became 100 % at 1 s. So did `SET_PERIODS` followed
+  by `SET_OPEN_DUTY` before the change applied, because the duty was scaled
+  to the old period. With percent gains, an integral settled near half of
+  10 s stepped the output to full at 1 s.
+  - Open loop now keeps the duty: the on-time scales by new/old.
+  - Closed loop restarts the PID from 0, as on a mode change, and
+    re-integrates. PID_v1's integral is private, and an estimate of it from
+    outside misread a saturated output or stale values as heat to add. A
+    period resent unchanged (SET_PERIODS carries both) is not a change and
+    leaves the PID running.
+  - `test_period_change` covers both open-loop orders, the integral, an
+    overshoot (output saturated at 0), an off heater given a setpoint and a
+    period in the same pass, and two changes before a reading.
+- **The command watchdog no longer trips while it is being fed**
+  (bread-slice-core 0.2.1, feastorg/bread-slice-core#6). The watchdog check read
+  `millis()` before masking interrupts, so an I2C stamp landing in between,
+  just after a millisecond tick, read as about 49 days elapsed and tripped
+  it. A board polled every 2.5 s with a 10 s lease latched such a trip
+  after 29 min idle. The firmware's own code is unchanged; the fix is in
+  bread-slice-core.
 - **SET_SETPOINTS turns both targets off in open loop too** (#47). Open loop
   refused every SET_SETPOINTS, including 0/0, so a controller's "heaters off"
   frame failed whenever the slice was already in open loop. Two setpoints at

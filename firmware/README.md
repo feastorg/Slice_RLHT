@@ -108,6 +108,13 @@ replace one.
 
 ## PID gains
 
+Each relay is time-proportioned: in every period it is on from the start
+for the on-time, then off. It switches at most once on and once off per
+period. Once it has turned off within a period, it stays off until the next
+period starts, even if the on-time rises meanwhile. A shorter on-time, a hold
+or a setpoint of 0 turns it off at once. A relay off since the period
+started can still turn on when its on-time rises past the elapsed time.
+
 The PID's output is the relay on-time, 0 to the relay period. `SET_PID`
 takes gains in ms of on-time: kp in ms per C of error, ki in ms per (C s),
 kd in ms s per C. On a long period those are a small share of it: the x1000
@@ -119,6 +126,12 @@ C, ki in % per (C s), kd in % s per C. They are kept in percent and converted
 to ms at the period each heater is running, again after `SET_PERIODS`, so a
 gain is the same share of the period at any period. Whichever of the two was
 sent last sets the gains.
+
+A period change (`SET_PERIODS`, `R1PERIOD=`) keeps an open-loop heater's
+duty, the share of the period it is on. Its on-time scales by new/old,
+including a duty sent while the change is pending. A closed-loop heater's
+PID restarts from 0, as on a mode or thermocouple change, and re-integrates
+over the next few periods.
 
 ## Refused commands
 

@@ -186,6 +186,8 @@ static void computeHeater(PID &pid, double &pidSetpoint, double &pidInput, doubl
         readingPending = false;
 }
 
+// Called from the I2C handler, with interrupts off, and from serial, which
+// masks the call (#105).
 void setRelayPeriod(uint8_t relayId, uint16_t periodMs)
 {
     uint16_t p = clampRelayPeriod(periodMs);
@@ -204,39 +206,57 @@ void setRelayPeriod(uint8_t relayId, uint16_t periodMs)
     }
 }
 
+// A heater's period change. In open loop it keeps the duty, the share of
+// the period the heater is on: the on-time scales by new/old, including a
+// duty sent while the change was pending (scaled then to the old period).
+// Before, the on-time was clamped to the new period, so 50 % of 10 s became
+// 100 % of 1 s.
+//
+// In closed loop the PID restarts from 0, as on a mode change, a
+// thermocouple-select change or a returning setpoint: its integral is in ms
+// of the old period, SetOutputLimits() would clamp it to the new one, and a
+// shorter period stepped the output to full. PID_v1's integral is private,
+// so restarting is the only rescale that can't overshoot. The loop then
+// re-integrates over the next few periods.
+static void applyPeriod(RelayHeater &h, PID &pid, double &pidOutput, uint16_t p)
+{
+    // SET_PERIODS carries both heaters' periods; one left as it was is not a
+    // change, and its PID keeps running.
+    if (p == h.relayPeriod)
+        return;
+
+    noInterrupts();
+    const uint16_t old = h.relayPeriod;
+    h.relayPeriod = p;
+    h.relayOnTime *= (double)p / (double)old;
+    if (h.relayOnTime > (double)p)
+        h.relayOnTime = (double)p;
+    interrupts();
+
+    pid.SetOutputLimits(0, p);
+    pid.SetMode(MANUAL);
+    pidOutput = 0;
+}
+
 // Apply deferred relay period changes from main loop context (PID not ISR-safe).
 static void applyPendingPeriods()
 {
-    // The period and the on-time clamp go in one masked window: the open-duty
-    // handler reads relayPeriod and writes relayOnTime from the ISR.
     if (periodPending1)
     {
         noInterrupts();
-        uint16_t p = pendingPeriod1;
+        const uint16_t p = pendingPeriod1;
         periodPending1 = false;
-        slice.relayHeater1.relayPeriod = p;
-        if (slice.relayHeater1.relayOnTime > (double)p)
-            slice.relayHeater1.relayOnTime = (double)p;
         interrupts();
-
-        relay1PID.SetOutputLimits(0, p);
-        if (pidOutput1 > (double)p)
-            pidOutput1 = (double)p;
+        applyPeriod(slice.relayHeater1, relay1PID, pidOutput1, p);
     }
 
     if (periodPending2)
     {
         noInterrupts();
-        uint16_t p = pendingPeriod2;
+        const uint16_t p = pendingPeriod2;
         periodPending2 = false;
-        slice.relayHeater2.relayPeriod = p;
-        if (slice.relayHeater2.relayOnTime > (double)p)
-            slice.relayHeater2.relayOnTime = (double)p;
         interrupts();
-
-        relay2PID.SetOutputLimits(0, p);
-        if (pidOutput2 > (double)p)
-            pidOutput2 = (double)p;
+        applyPeriod(slice.relayHeater2, relay2PID, pidOutput2, p);
     }
 }
 
@@ -852,13 +872,26 @@ void relayControlLogic()
         takeSnapshot();
     }
 
-    actuateRelay(RELAY1, timing.relay1Start, (unsigned long)slice.relayHeater1.relayPeriod, (unsigned long)drive1, slice.relay1State);
+    actuateRelay(RELAY1, timing.relay1Start, timing.relay1OffInPeriod, (unsigned long)slice.relayHeater1.relayPeriod,
+                 (unsigned long)drive1, slice.relay1State);
 #if (RLHT_RELAY_COUNT >= 2)
-    actuateRelay(RELAY2, timing.relay2Start, (unsigned long)slice.relayHeater2.relayPeriod, (unsigned long)drive2, slice.relay2State);
+    actuateRelay(RELAY2, timing.relay2Start, timing.relay2OffInPeriod, (unsigned long)slice.relayHeater2.relayPeriod,
+                 (unsigned long)drive2, slice.relay2State);
 #endif
 }
 
-void actuateRelay(uint8_t relayPin, unsigned long &relayStart, unsigned long relayPeriod, unsigned long relayOnTime, bool &relayState)
+// Time-proportioning: in each period the relay is on from the start for the
+// on-time, then off. The on-time is recomputed on every thermocouple reading,
+// and at high gain one reading's step can move it past the time elapsed in
+// the period and back. Comparing the two on every pass then switched the
+// relay on and off several times a period, which wears a mechanical relay.
+// So a relay switches at most once on and once off per period: once it has
+// turned off within a period, it stays off until the next period starts. A
+// shorter on-time, a hold or a setpoint of 0 still turns it off at once. A
+// relay off since the period started can still turn on when its on-time
+// rises past the elapsed time.
+void actuateRelay(uint8_t relayPin, unsigned long &relayStart, bool &offInPeriod, unsigned long relayPeriod,
+                  unsigned long relayOnTime, bool &relayState)
 {
     unsigned long currentTime = millis();
 
@@ -869,11 +902,18 @@ void actuateRelay(uint8_t relayPin, unsigned long &relayStart, unsigned long rel
         return;
     }
 
-    if (currentTime - relayStart > relayPeriod)
+    // Move to the current period, whole periods at a time: after a stall
+    // longer than one period, a single step would leave the elapsed time past
+    // the period and read a full on-time as off.
+    if (currentTime - relayStart >= relayPeriod)
     {
-        relayStart += relayPeriod;
+        relayStart += ((currentTime - relayStart) / relayPeriod) * relayPeriod;
+        offInPeriod = false;
     }
 
-    relayState = ((currentTime - relayStart) < relayOnTime);
+    const bool wasOn = relayState;
+    relayState = !offInPeriod && (currentTime - relayStart) < relayOnTime;
+    if (wasOn && !relayState)
+        offInPeriod = true;
     digitalWrite(relayPin, relayState ? HIGH : LOW);
 }
