@@ -20,8 +20,9 @@ status LED).
 The CRUMBS handlers run in the I2C interrupt and only write the shared
 command state: mode, setpoints, gains, periods, thermocouple selects and
 open-loop duties. The main loop copies that state in short interrupt-masked
-windows, on each reading or at most every 10 ms, and acts on the copy, so a
-handler never switches a relay itself. The main loop writes back the
+windows, on each reading and otherwise every 10 ms, and acts on the copy, so
+a handler never switches a relay itself. Serial commands, read one line per
+pass of the main loop, write the same state. The main loop writes back the
 temperatures, on-times and flags that `GET_STATE` replies with. The relays
 are on D6, and D7 on gen2; the e-stop is on D2.
 
@@ -31,7 +32,7 @@ are on D6, and D7 on gen2; the e-stop is on D2.
 handlers, sets both relays off, then samples the e-stop for one second
 before it enables the 1 s AVR watchdog. Each pass of `loop()` then runs, in
 order: the AVR watchdog reset; the e-stop, whose press zeroes the setpoints
-and on-times and turns the relays off; the status LED; the command
+and on-times and turns the relays off; the status LED (gen2); the command
 watchdog, whose trip does the same; every 300 ms, a reading of both
 thermocouples and the fault checks; relay control; one serial command line;
 and debug output.
@@ -63,7 +64,8 @@ The gains *K′* are in ms of on-time: *K<sub>p</sub>′* ms per °C, *K<sub>i</
 ms per °C s, *K<sub>d</sub>′* ms s per °C, as `SET_PID` sends them.
 `SET_PID_PCT` sends gains *K* in percent of the period instead. They are kept
 in percent and turned into ms at the heater's running period, and again
-after each `SET_PERIODS`:
+after each `SET_PERIODS`. A period change keeps an open-loop heater's duty,
+scaling its on-time, and restarts a closed-loop heater's PID from 0:
 
 ```text
 K' = K * P / 100
@@ -77,11 +79,18 @@ t_on = d * P / 100
 
 The relay window is time-proportioned. The relay is on for the first
 *t*<sub>on</sub> ms of each *P* ms period and off for the rest; the period's
-start *t₀* advances by *P* once a period has passed:
+start *t₀* advances by whole periods once a period has passed. It switches
+at most once on and once off per period: once off, it stays off until the
+next period, even if *t*<sub>on</sub> rises.
 
 ```text
-relay on  while  t - t0 < t_on
+relay on  while  not off_in_period  and  t - t0 < t_on
 ```
+
+Entering open loop zeroes both setpoints and on-times. A setpoint above 0
+is refused in open loop, and `SET_OPEN_DUTY` in closed loop. A setpoint
+above `RLHT_SETPOINT_MAX_C` (500 °C) is refused, and `RLHT_OVERTEMP_C` must
+be above it.
 
 A hold, below, opens the relay whatever the mode. A heater's thermocouple
 select can't change while it heats in closed loop with a setpoint, since the
@@ -91,19 +100,24 @@ swap would read as a step in the measurement.
 
 Three things turn both relays off and zero both setpoints and on-times. The
 e-stop holds while it is pressed. A command-watchdog trip, when the watchdog
-is armed and the bus has been silent for its timeout, latches until
-`CLEAR_WATCHDOG_TRIP` or serial `WDCLEAR`. A heater fault latches until
+is armed and nothing has fed it for its timeout, latches until
+`CLEAR_WATCHDOG_TRIP` or serial `WDCLEAR`. It boots disarmed unless built
+with `RLHT_WATCHDOG_BOOT_MS`. Armed plainly, any valid command frame, reply
+or serial line feeds it; armed as a commands-only lease, only `SET_MODE`,
+`SET_SETPOINTS`, `SET_OPEN_DUTY` and `SET_WATCHDOG` do, so it trips while
+`GET_STATE` polls still arrive. A heater fault latches until
 `CLEAR_FAULTS` or serial `FAULTCLEAR`. While any of them holds, mode,
 setpoint and duty commands are refused, and after it ends nothing heats
-until new setpoints or duties arrive.
+until new setpoints or duties arrive. The holds can overlap, and clearing
+one does not lift the others.
 
-![The holds: from Running, a press goes to EStop, which returns on release; a silent bus goes to WatchdogTrip, which returns on CLEAR_WATCHDOG_TRIP; a latched fault goes to Fault, which returns on CLEAR_FAULTS.](figures/holds.svg)
+![The holds: from Running, a press goes to E-stop, which returns on release; a lapsed watchdog goes to Watchdog trip, which returns on CLEAR_WATCHDOG_TRIP; a latched fault goes to Fault, which returns on CLEAR_FAULTS.](figures/holds.svg)
 
 The heater faults are checked on each thermocouple reading, per heater:
 
 | Fault | Latches when | Default |
 | --- | --- | --- |
-| over-temperature | in either mode, that many readings in a row above `RLHT_OVERTEMP_C` | 3 readings, 525 °C |
+| over-temperature | whatever the mode or setpoint, that many readings in a row above `RLHT_OVERTEMP_C` | 3 readings, 525 °C |
 | no rise | closed loop with a setpoint: the PID output at or above `RLHT_NO_RISE_OUTPUT_PCT` of the period for `RLHT_NO_RISE_MS` with less than `RLHT_NO_RISE_DELTA_C` of rise | 90 %, 120 s, 2 °C |
 | sensor | closed loop with a setpoint: that many open-thermocouple (NaN) readings in a row | 3 readings |
 
