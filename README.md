@@ -19,7 +19,7 @@ only read temperatures. Mains is allowed only on RLAY and RLHT.
 **Board:** S, 70 × 100 mm · **MCU:** Arduino Nano, socketed ·
 **Generation:** G3 · details in [`slice.yaml`](slice.yaml)
 
-**Site:** [schematic, board renders, fab outputs and case](https://feastorg.github.io/Slice_RLHT/)
+**Site:** [schematic, board renders, fab outputs and case](https://feastorg.github.io/hardware/Slice_RLHT/)
 
 **Safety:** switches one heater at up to 240 VAC, 10 A continuous. Build, wire
 and test it only inside the mains case variant, with the cover screwed down and
