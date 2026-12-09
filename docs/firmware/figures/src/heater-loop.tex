@@ -1,0 +1,53 @@
+% One heater's control loop, gen1 and gen2 firmware (docs/firmware/index.md#heater-control).
+\documentclass[border=6pt]{standalone}
+\usepackage{rlht-fig}
+\begin{document}
+\begin{tikzpicture}
+  \coordinate (in) at (0,0);
+  \node[sum, right=0.6cm of in] (s1) {};
+  \node[ctrl, right=0.55cm of s1] (pi) {$K_p' + \dfrac{K_i' T_s}{1 - z^{-1}}$};
+  \node[sum, right=0.5cm of pi] (s2) {};
+  \node[sat0, right=0.5cm of s2] (sat) {};
+  \node[select, right=0.7cm of sat] (sel) {};
+  \node[switch, right=0.6cm of sel] (sw) {};
+  \node[window, right=0.45cm of sw] (win) {};
+  \node[plant, right=0.5cm of win] (h) {$H(s)$};
+  \coordinate[right=0.65cm of h] (out);
+  \node[ctrl, below=0.8cm of s2] (d) {$\dfrac{K_d'\,(1 - z^{-1})}{T_s}$};
+  \node[ctrl, anchor=north] (pct) at ([xshift=-0.12cm, yshift=-0.45cm]sel.south) {$\dfrac{P}{100}$};
+
+  % forward path
+  \draw[sig] (in) node[left] {$T^{*}$} -- (s1);
+  \draw[sig] (s1) -- node[above] {$e$} (pi);
+  \draw[sig] (pi) -- (s2);
+  \draw[sig] (s2) -- (sat);
+  \draw[sig] (sat) -- node[above] {$t_{\mathrm{pid}}$} (sel);
+  \draw[sig] (sel) -- node[above] {$t_{\mathrm{on}}$} (sw);
+  \draw[sig] (sw) -- (win);
+  \draw[sig] (win) -- (h);
+  \draw[sig] (h) -- node[dot, pos=0.4] (ttap) {} (out) node[right] {$T$};
+
+  % open loop: the duty in percent of the period
+  \draw[sig] ([xshift=-0.55cm]pct.west) node[left] {$d$} -- (pct);
+  \draw[sig] (pct.north) -- (pct.north |- sel.south);
+
+  % feedback: T to the error, and the derivative on T
+  \coordinate (fb) at ([yshift=-2.6cm]ttap);
+  \draw[sig] (ttap) -- (fb) -| (s1);
+  \draw[sig] (fb -| d) -- (d);
+  \fill (fb -| d) circle (1.75pt);
+  \draw[sig] (d) -- (s2);
+
+  % signs and parameters
+  \node[pm] at ([xshift=-8pt, yshift=6pt]s1.center) {$+$};
+  \node[pm] at ([xshift=-7pt, yshift=-9pt]s1.center) {$-$};
+  \node[pm] at ([xshift=-8pt, yshift=6pt]s2.center) {$+$};
+  \node[pm] at ([xshift=-7pt, yshift=-9pt]s2.center) {$-$};
+  \node[pm, below=1pt of sat] {$P$};
+  \node[pm, above=1pt of sel] {mode};
+  \node[pm, below=1pt of win] {$P$};
+
+  % the hold opens the relay
+  \draw[grd] ([yshift=0.95cm]sw.north) node[grdtxt, above] {hold} -- (sw.north);
+\end{tikzpicture}
+\end{document}
