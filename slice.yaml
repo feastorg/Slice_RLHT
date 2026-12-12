@@ -14,6 +14,9 @@ hardware:
     thickness: 1.6mm
   mounting:
     pattern: slice-S-v0
+  exceptions:
+  - item: copper
+    reason: the mains copper is sized for the 16 A fuse on 2 oz (README, The board)
   mcu:
     form_factor: nano
   core: v1
