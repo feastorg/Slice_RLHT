@@ -12303,13 +12303,13 @@
 		(descr "Terminal Block Phoenix MPT-0,5-2-2.54, 2 pins, pitch 2.54mm, size 5.54x6.2mm, drill diameter 1.1mm, pad diameter 2.2mm, http://www.mouser.com/ds/2/324/ItemDetail_1725656-920552.pdf")
 		(tags "THT Terminal Block Phoenix MPT-0,5-2-2.54 pitch 2.54mm size 5.54x6.2mm drill 1.1mm pad 2.2mm")
 		(property "Reference" "J3"
-			(at -2.775 0 0)
+			(at -2.31 -3.6 0)
 			(layer "F.SilkS")
 			(uuid "dd6a65c7-2453-44bc-8b41-9c558bac6a3e")
 			(effects
 				(font
-					(size 1 1)
-					(thickness 0.15)
+					(size 0.8 0.8)
+					(thickness 0.12)
 				)
 			)
 		)
@@ -18511,7 +18511,7 @@
 		)
 	)
 	(gr_text "TC2"
-		(at 191.05 129.8 0)
+		(at 191.05 129.5 0)
 		(layer "F.SilkS")
 		(uuid "36bff0a6-5017-4bd0-9b83-d47e338a6d93")
 		(effects
@@ -18544,12 +18544,12 @@
 		)
 	)
 	(gr_text "BREAD Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026"
-		(at 155.6 41.8 0)
+		(at 157.6 41.8 0)
 		(layer "F.SilkS")
 		(uuid "438f08d5-8cfb-483f-a536-d7008b580691")
 		(effects
 			(font
-				(size 1 1)
+				(size 0.9 0.9)
 				(thickness 0.15)
 			)
 		)
@@ -18675,7 +18675,7 @@
 		)
 	)
 	(gr_text "MAINS 240 VAC - disconnect before opening"
-		(at 175.53 41.43 0)
+		(at 168.6 41.43 0)
 		(layer "B.SilkS")
 		(uuid "3db9d23c-c485-4b3d-842d-547e9fba9d24")
 		(effects
