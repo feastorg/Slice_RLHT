@@ -2556,7 +2556,7 @@
 			(at 0 0 270)
 			(layer "F.SilkS")
 			(hide yes)
-			(uuid "995072b1-5b28-4544-96be-bb0182ca3a67")
+			(uuid "578288ec-aada-565c-b8a1-df1e63259fa9")
 			(effects
 				(font
 					(size 1 1)
@@ -2568,7 +2568,7 @@
 			(at 0.75 0 270)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "1df14ca8-c22b-4b34-8140-e0256153f772")
+			(uuid "03d2a90a-1fac-5ceb-8260-fd6de8ba0c70")
 			(effects
 				(font
 					(size 1 1)
@@ -2578,9 +2578,10 @@
 		)
 		(property "Datasheet" ""
 			(at 0 0 270)
+			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "e976194f-7de7-465c-b262-7541117efb3d")
+			(uuid "dfe050be-ba26-5d74-853c-48cb975d2688")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2593,20 +2594,7 @@
 			(unlocked yes)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "355c03fd-d76d-41e4-a66e-2b01e39da755")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "TC_DATAsheet" ""
-			(at 0 0 270)
-			(unlocked yes)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "2e642ae7-185d-4e17-8ef0-cac2c4d6d895")
+			(uuid "0e6ee312-6e88-55dc-bfbb-cba993d1f9cf")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2618,7 +2606,7 @@
 			(at 0 0 0)
 			(layer "F.Fab")
 			(hide yes)
-			(uuid "d1138427-6341-43ed-989e-23f9a36b4abc")
+			(uuid "c8e46af9-390d-5824-b1dd-a121e99396fb")
 			(effects
 				(font
 					(size 1 1)
@@ -2626,7 +2614,6 @@
 				)
 			)
 		)
-		(sheetfile "BREAD_Slice.kicad_sch")
 		(attr board_only exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_poly
@@ -2713,7 +2700,7 @@
 			)
 			(fill yes)
 			(layer "F.SilkS")
-			(uuid "3648037c-61eb-41e1-9f93-f9fe8d663b39")
+			(uuid "346b6a90-84c1-5830-9cf6-ff8a72c915d9")
 		)
 		(embedded_fonts no)
 	)
