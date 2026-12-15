@@ -69,6 +69,10 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Changed
 
+- **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
+  (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
+  the firmware already answers with `crumbs_build_version_reply()`, so no
+  source changes. The images are the same size as before.
 - **The status LED shows amber on a firmware hold** (gen2). While a
   command-watchdog trip or a latched heater fault holds the heaters off, the
   LED is amber (red 50, green 16) instead of green; red still wins while the
