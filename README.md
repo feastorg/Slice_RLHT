@@ -63,9 +63,9 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 53 parts are placed by JLC, on both sides. These 13 are soldered by
-  hand: the mains parts (F1 with its clips FC1 and FC2, J5, K1, K2, Q4, RV1, U8, U9), the module and
-  connectors (A1, J1, J2, J3) and the LED (D1).
+- Assembly: 54 parts are placed by JLC, on both sides. These 13 are soldered by
+  hand: the mains parts (F1 with its clips FC1 and FC2, J5, K1, K2, Q4, RV1, U8
+  and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1).
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering
   the hand parts; a break-off tab sits partly in front of D1.
 - Tested: the firmware on gen1 and gen2 boards, in the
@@ -178,6 +178,7 @@ relay coils and the opto-triac LED, so:
   Firmware cannot override it.
 - HTR_EN low does the same; the firmware uses it on a fault.
 - Losing 5 V, or a Nano held in reset, does the same: R13 pulls HTR_EN low.
+- An open U4 output does the same: R17 holds Q1's gate low.
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
   open in a loaf (the silk beside it reads OPEN IN LOAF): closed, it pulls the
   shared bus E_STOP line up through R12 and R10 (11 kΩ), so one bridged slice
