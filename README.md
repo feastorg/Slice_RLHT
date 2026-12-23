@@ -38,7 +38,7 @@ top to bottom.
 | J2 | TC1 | control thermocouple, type K: pin 1 T−, pin 2 T+ |
 | J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 1 T−, pin 2 T+ |
 
-F1 (T16A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
+F1 (T12.5A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
 solder jumper beside the bus socket; see [E-stop](#e-stop).
 
 ## Nano pin map
@@ -129,7 +129,7 @@ The heater current passes through a series safety relay and then a triac with a
 bypass relay across it:
 
 ```
-L_IN -> F1 (T16A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
+L_IN -> F1 (T12.5A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
                                 MOV RV1 across the pair
 ```
 
@@ -216,12 +216,13 @@ that joint and its strain relief.
 - **J5:** Phoenix SPT 2,5/2-H-5,0 push-in terminal, 2.5 mm² wire with
   ferrules: switched L in and L out.
 - **J2, J3:** thermocouple terminals, type K, + and - as marked.
-- **F1:** Schurter 0001.2516, a 5×20 mm ceramic T16A time-lag fuse, 250 VAC, in
-  Keystone 3517 clips (15 A UL; the channel is rated 10 A). It protects the
-  wiring, not the triac: it melts at 1500 A²s (Schurter SPT 5x20, at 160 A) and
+- **F1:** Schurter 0001.2515, a 5×20 mm ceramic T12.5A time-lag fuse, 250 VAC,
+  in Keystone 3517 clips (15 A UL; the channel is rated 10 A). It protects the
+  wiring, not the triac: it melts at 563 A²s (Schurter SPT 5x20, at 125 A) and
   Q4 is rated 95 A²s, so a short circuit can fail Q4 before F1 opens. It breaks
-  500 A at 250 VAC (same sheet, note 4) and carries 24 A for at least 30 minutes,
-  so feed the board from a branch breaker of 15 or 16 A.
+  500 A at 250 VAC (same sheet, note 4) and carries 18.75 A for at least
+  30 minutes, so feed the board from a branch breaker of 15 or 16 A. Do not fit
+  a T16A: it is above the clips' rating.
 
 ## Required: an external thermal cutoff
 
@@ -260,15 +261,17 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   - 5.6 mm mains to SELV (reinforced);
   - 1.5 mm between other mains nets (functional; the 4 kV of OVC III asks
     3.0 mm of basic insulation, Table F.2);
+  - 2.5 mm from the live input and the fused live to the heater output, where
+    an arc would bypass the relays (2.45 mm between F1's pad and Q4's tab);
   - 5.6 mm from mains copper to the board edge;
   - 8.1 mm from mains copper to the edge of the mounting hole beside it
     (10.6 mm from its centre).
 - **Mains copper:** 2 oz, poured on both layers and solid-connected to the
-  pads. Every conductor the fuse protects (L_IN, L_FUSED, SW, the triac
-  branch, L_OUT and the MOV feed) carries the fuse rating: IPC-2221 needs
-  4.5 mm on one external layer for 16 A at a 20 °C rise in 2 oz, and the
-  narrowest point of each meets that on one layer. Confirm on the bench. If a
-  board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
+  pads. IPC-2221 needs 3.2 mm on one external layer for F1's 12.5 A at a 20 °C
+  rise in 2 oz, and the narrowest point of each fused conductor is 4.0 mm or
+  more on one layer. With both layers sharing, the continuous path rises 1.8 °C
+  at 10 A, 3.1 °C at 12.5 A and 5.4 °C at 16 A. Confirm on the bench. If a board
+  is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
 - **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, with
   its T pins within 3 mm of the terminal pins (pad edge to pad edge;
   4.85-5.01 mm centre to centre), on a shared ground pour, and at least 25 mm
