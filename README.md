@@ -35,8 +35,8 @@ top to bottom.
 | Ref | Label on the board | What it carries |
 | --- | --- | --- |
 | J5 | L IN / L OUT | pin 2 (L IN): mains line in; pin 1 (L OUT): switched line out to the heater. Mains. |
-| J2 | TC1 | control thermocouple, type K: pin 1 T−, pin 2 T+ |
-| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 1 T−, pin 2 T+ |
+| J2 | TC1 | control thermocouple, type K: pin 2 T+ (upper, `TC1 +`), pin 1 T− (`1-`) |
+| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 2 T+ (upper, `2+`), pin 1 T− (`TC2 -`) |
 
 F1 (T12.5A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
 solder jumper beside the bus socket; see [E-stop](#e-stop).
@@ -215,7 +215,7 @@ that joint and its strain relief.
 
 - **J5:** Phoenix SPT 2,5/2-H-5,0 push-in terminal, 2.5 mm² wire with
   ferrules: switched L in and L out.
-- **J2, J3:** thermocouple terminals, type K, + and - as marked.
+- **J2, J3:** thermocouple terminals, type K, + and - as marked on the board.
 - **F1:** Schurter 0001.2515, a 5×20 mm ceramic T12.5A time-lag fuse, 250 VAC,
   in Keystone 3517 clips (15 A UL; the channel is rated 10 A). It protects the
   wiring, not the triac: it melts at 563 A²s (Schurter SPT 5x20, at 125 A) and

@@ -14157,7 +14157,7 @@
 		(descr "Terminal Block Phoenix MPT-0,5-2-2.54, 2 pins, pitch 2.54mm, size 5.54x6.2mm, drill diameter 1.1mm, pad diameter 2.2mm, http://www.mouser.com/ds/2/324/ItemDetail_1725656-920552.pdf")
 		(tags "THT Terminal Block Phoenix MPT-0,5-2-2.54 pitch 2.54mm size 5.54x6.2mm drill 1.1mm pad 2.2mm")
 		(property "Reference" "J2"
-			(at 5.315 0 0)
+			(at 5.315 -1.9 0)
 			(layer "F.SilkS")
 			(uuid "52e999b0-c4f4-4aba-bb79-88a3d68199cc")
 			(effects
@@ -20204,6 +20204,72 @@
 		(layer "Edge.Cuts")
 		(uuid "4260f0a8-ef1b-41f3-bf98-9e2ac46a984a")
 	)
+	(gr_text "1-"
+		(at 186.6 122.33 0)
+		(layer "F.SilkS")
+		(uuid "97b9f915-b805-4b6d-aef4-796f2de5a42f")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "2+"
+		(at 190.5 122.33 0)
+		(layer "F.SilkS")
+		(uuid "29c1a9ec-38e4-4e77-8e9c-b764904ffc70")
+		(effects
+			(font
+				(size 0.8 0.8)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "T12.5A 250V"
+		(at 190 68.155 90)
+		(layer "F.SilkS")
+		(uuid "115ea635-35a2-4b74-a24d-263bc9365a65")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "MAINS 240 VAC"
+		(at 180.6 102.6 0)
+		(layer "F.SilkS")
+		(uuid "7bc8bede-edf5-450c-9d7e-f0d49cd4d806")
+		(effects
+			(font
+				(size 1.5 1.5)
+				(thickness 0.25)
+			)
+		)
+	)
+	(gr_text "L IN"
+		(at 191 91 90)
+		(layer "F.SilkS")
+		(uuid "6183ab07-7971-4888-97e2-1398dc67d3e0")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(gr_text "L OUT"
+		(at 191 96.5 90)
+		(layer "F.SilkS")
+		(uuid "b8b67e21-adf2-4baf-b8d2-69065c4a9aba")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
 	(gr_text "L IN"
 		(at 181.65 91.2 0)
 		(layer "F.SilkS")
@@ -20226,8 +20292,8 @@
 			)
 		)
 	)
-	(gr_text "TC1"
-		(at 191.05 115.07 0)
+	(gr_text "TC1 +"
+		(at 190.4 115.07 0)
 		(layer "F.SilkS")
 		(uuid "5acda8e1-a7df-4fab-ac22-b8e1f366c9ff")
 		(effects
@@ -20237,8 +20303,8 @@
 			)
 		)
 	)
-	(gr_text "TC2"
-		(at 191.05 129.5 0)
+	(gr_text "TC2 -"
+		(at 190.4 129.6 0)
 		(layer "F.SilkS")
 		(uuid "36bff0a6-5017-4bd0-9b83-d47e338a6d93")
 		(effects
