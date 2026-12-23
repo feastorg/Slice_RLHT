@@ -63,9 +63,9 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 44 parts are placed by JLC, on both sides. These 22 are soldered by
-  hand: the mains parts (F1, J5, K1, K2, Q4, R20, R21, RV1, U8, U9), the module
-  and connectors (A1, J1, J2, J3), the LED (D1), D2-D7 and Q6.
+- Assembly: 53 parts are placed by JLC, on both sides. These 13 are soldered by
+  hand: the mains parts (F1, J5, K1, K2, Q4, RV1, U8, U9), the module and
+  connectors (A1, J1, J2, J3) and the LED (D1).
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering
   the hand parts; a break-off tab sits partly in front of D1.
 - Tested: the firmware on gen1 and gen2 boards, in the

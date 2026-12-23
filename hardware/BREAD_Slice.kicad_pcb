@@ -4842,7 +4842,7 @@
 				)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C83528"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -6724,7 +6724,7 @@
 				)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C83528"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -8628,7 +8628,7 @@
 				)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C85049"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -10663,7 +10663,7 @@
 				)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C83528"
 			(at 0 0 0)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -12164,7 +12164,7 @@
 				)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C192739"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -16243,7 +16243,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C83528"
 			(at 0 0 90)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -16842,7 +16842,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C17932"
 			(at 0 0 180)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -18385,7 +18385,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C171749"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -19807,7 +19807,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C17930"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "B.Fab")
