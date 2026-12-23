@@ -64,7 +64,7 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
 - Assembly: 53 parts are placed by JLC, on both sides. These 13 are soldered by
-  hand: the mains parts (F1, J5, K1, K2, Q4, RV1, U8, U9), the module and
+  hand: the mains parts (F1 with its clips FC1 and FC2, J5, K1, K2, Q4, RV1, U8, U9), the module and
   connectors (A1, J1, J2, J3) and the LED (D1).
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering
   the hand parts; a break-off tab sits partly in front of D1.
@@ -183,13 +183,29 @@ relay coils and the opto-triac LED, so:
   shared bus E_STOP line up through R12 and R10 (11 kΩ), so one bridged slice
   can make an open bus line read high on every slice in the loaf.
 
-Limits of the cut:
+The cut has one channel. These single faults defeat a part of it:
 
-- It is one channel. If Q3 fails short, +12V_SW stays on and K_S stays closed.
-- One welded relay leaves the other able to stop the heater. If both weld, as a
-  short circuit through both can do, only the external thermal cutoff and the
-  supply breaker are left. After F1 blows, replace K1, K2 and Q4 before the
-  board is used again.
+| Fault | What no longer works | What still turns the heater off |
+| --- | --- | --- |
+| Q1 shorted | E_STOP | HTR_EN low; the firmware still sees the stop on ESTOP_SNS |
+| U4 output stuck high | E_STOP, and ESTOP_SNS reads "run" | HTR_EN low, on a bus command or a heater fault |
+| Q2 shorted | HTR_EN, so also a reset | E_STOP; the firmware through K_B and the triac |
+| Q3 shorted | E_STOP and HTR_EN: K_S stays closed | the firmware through K_B and the triac |
+| Q5 shorted or K_B welded | K_B: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
+| Q6 shorted | the gate limit: the triac is on while +12V_SW is on | E_STOP or HTR_EN, through K_S |
+| Q4 or RV1 shorted | the pair: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
+| K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
+
+If two of these come together, such as both relays welded by a short circuit,
+only the external thermal cutoff and the supply are left. After F1 blows,
+replace K1, K2 and Q4 before the board is used again.
+
+Other limits:
+
+- When K_S closes at a voltage peak, the voltage across Q4 and U8 steps up at
+  a rate that has not been measured. Q4 withstands 2000 V/µs at 125 °C
+  (DS12734 p2) and U8 600 V/µs (MOC3083M/D p4). That neither fires is an
+  assumption: measure it on the first board.
 - K_S is not an isolator: its contact is a micro-disconnection (Omron
   J117-E1-17 p7). Unplug the cord before touching the heater wiring.
 - On a 240 V split-phase supply (two hot wires, as in North America) the
@@ -217,12 +233,18 @@ that joint and its strain relief.
   ferrules: switched L in and L out.
 - **J2, J3:** thermocouple terminals, type K, + and - as marked on the board.
 - **F1:** Schurter 0001.2515, a 5×20 mm ceramic T12.5A time-lag fuse, 250 VAC,
-  in Keystone 3517 clips (15 A UL; the channel is rated 10 A). It protects the
-  wiring, not the triac: it melts at 563 A²s (Schurter SPT 5x20, at 125 A) and
-  Q4 is rated 95 A²s, so a short circuit can fail Q4 before F1 opens. It breaks
-  500 A at 250 VAC (same sheet, note 4) and carries 18.75 A for at least
-  30 minutes, so feed the board from a branch breaker of 15 or 16 A. Do not fit
-  a T16A: it is above the clips' rating.
+  in two Keystone 3517 clips (15 A UL; the channel is rated 10 A). Both are in
+  the BOM: F1, and FC1 and FC2. Do not fit a T16A: it is above the clips'
+  rating.
+- **What F1 protects:** the wiring, not the triac. It melts at 563 A²s (Schurter
+  SPT 5x20, at 125 A) and Q4 is rated 95 A²s, so a short circuit can fail Q4
+  first. It carries 18.75 A for at least 30 minutes, so the branch breaker must
+  be 15 or 16 A.
+- **Supply:** F1 breaks 500 A at 250 VAC (same sheet, note 4). The prospective
+  fault current at the cord must be 500 A or less, which at 240 V is a supply
+  loop of 0.48 Ω or more. A breaker's current rating does not limit it. Measure
+  the loop, or put a current-limiting fuse upstream that lets less than 500 A
+  through at the supply's fault current.
 
 ## Required: an external thermal cutoff
 
@@ -257,7 +279,7 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   straddle it.
 - **Mains spacing**, checked by `hardware/BREAD_Slice.kicad_dru`, reading
   IEC 60664-1 at OVC III, PD2, material group III, 250 V (TI SLUP421 Tables
-  F.1, F.2 and F.4):
+  F.1, F.2 and F.4), for altitudes up to 2000 m:
   - 5.6 mm mains to SELV (reinforced);
   - 1.5 mm between other mains nets (functional; the 4 kV of OVC III asks
     3.0 mm of basic insulation, Table F.2);

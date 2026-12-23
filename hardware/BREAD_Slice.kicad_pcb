@@ -9834,7 +9834,7 @@
 				)
 			)
 		)
-		(property "Value" "T12.5A 0001.2515"
+		(property "Value" "T12.5A 250V"
 			(at 11.555 4.5 270)
 			(layer "F.Fab")
 			(uuid "0b39ffe5-9d49-4f2b-b4ea-58a656a1cfb4")
@@ -9858,7 +9858,7 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Schurter SPT 5x20 T12.5A 250 VAC fuse, in two Keystone 3517 clips (FC1, FC2)"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
@@ -9871,7 +9871,7 @@
 				)
 			)
 		)
-		(property "MPN" "3517"
+		(property "MPN" "0001.2515"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "F.Fab")
