@@ -261,22 +261,25 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   - 5.6 mm mains to SELV (reinforced);
   - 1.5 mm between other mains nets (functional; the 4 kV of OVC III asks
     3.0 mm of basic insulation, Table F.2);
-  - 2.5 mm from the live input and the fused live to the heater output, where
-    an arc would bypass the relays (2.45 mm between F1's pad and Q4's tab);
-  - 5.6 mm from mains copper to the board edge;
+  - 3.0 mm from the live input and the fused live to the heater output, where
+    an arc would bypass the relays. It is measured to every conducting body, not
+    only copper: the fuse clips are 6.4 mm wide (Keystone M75 p52) on 2.7 mm
+    pads, and Q4's tab is the heater output. F1's courtyard and the rule area
+    around its clips hold this in DRC: if F1 moves, move the area with it;
+  - 5.6 mm from mains copper and the fuse clips to the board edge;
   - 8.1 mm from mains copper to the edge of the mounting hole beside it
     (10.6 mm from its centre).
 - **Mains copper:** 2 oz, poured on both layers and solid-connected to the
-  pads. IPC-2221 needs 3.2 mm on one external layer for F1's 12.5 A at a 20 °C
-  rise in 2 oz, and the narrowest point of each fused conductor is 4.0 mm or
-  more on one layer. With both layers sharing, the continuous path rises 1.8 °C
-  at 10 A, 3.1 °C at 12.5 A and 5.4 °C at 16 A. Confirm on the bench. If a board
-  is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
+  pads. The narrowest cross-section of the continuous path is 7.8 mm over the
+  two layers. As one conductor (IPC-2221, external) it rises 2.8 °C at 10 A,
+  4.6 °C at 12.5 A and 8.1 °C at 16 A. The relays, the fuse and its clips make
+  most of the heat, not the copper. Confirm on the bench. If a board is made in
+  1 oz, solder a 1.5 mm² tinned bus bar along the load path.
 - **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, with
   its T pins within 3 mm of the terminal pins (pad edge to pad edge;
   4.85-5.01 mm centre to centre), on a shared ground pour, and at least 25 mm
-  from the relays and the triac (#86). U2, the nearer, is 36.4 mm from the triac's pads
-  and 49.4 mm from K2's (pad edge to pad edge; 38.6 and 52.1 mm from its
+  from the relays and the triac (#86). U2, the nearer, is 31.1 mm from the triac's pads
+  and 49.4 mm from K2's (pad edge to pad edge; 33.7 and 52.1 mm from its
   centre). The nearest mains copper to U2 is U9's AC_SNS3 pin at 10.9 mm and
   the AC_L_OUT sense-tap track at 13.0 mm. The status LED
   (D1) sits 9.0 mm from U3.
