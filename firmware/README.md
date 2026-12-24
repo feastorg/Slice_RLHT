@@ -101,10 +101,15 @@ These six may be in lower case. They count
   buffer ends. An `R1TEMP=0` that was to become `R1TEMP=0.5` then turns the heater off.
 
 Two of them in a row, as when the line end between them was lost (`R1TEMP=0R2TEMP=0`),
-turn both heaters off, whichever they name.
+turn both heaters off, whichever they name. With anything between them, as when the line end
+arrived damaged (`R1TEMP=0;R2TEMP=0`), only the last one counts, and its reply looks normal.
+To turn both off, send `OFF`.
 
 One can still be lost when its own characters are: if the reply does not come, or is
 `Invalid cmd!`, send it again.
+
+End each line with LF or CR LF. With CR alone no line ever ends: an off then counts only
+after 5 s, and nothing else counts at all.
 
 ### Lines from before a stop
 
