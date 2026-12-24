@@ -30,6 +30,15 @@ At 115200 baud, one command per line. `HELP` (or `?`) lists them.
 | `WDCLEAR` | Clear a latched watchdog trip |
 | `FAULTCLEAR` | Clear latched heater faults |
 
+Wait for each reply before the next command, otherwise bytes are lost: the
+receive buffer holds 63. When it has been full, the firmware turns both heaters
+off, sets the setpoints and on-times to 0, prints `ERR: OVERRUN, heaters off`,
+and drops everything it receives until the line has been idle for 100 ms. It does
+that because the lost bytes may have been an `R1TEMP=0`, and what is left can join
+up into a setpoint that was never sent. The mode, gains and periods stay, and
+nothing is latched: a new setpoint or on-time heats again, and I2C commands count
+all along. A line over 63 characters is refused.
+
 ## Command watchdog
 
 The watchdog boots disarmed unless the build defines

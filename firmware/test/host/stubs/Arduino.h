@@ -78,7 +78,9 @@ private:
     }
 };
 
-// Bytes a test appends to in are what the firmware reads.
+// Bytes a test appends to in are what the firmware reads. The board's buffer
+// holds 63 bytes; in is not limited.
+#define SERIAL_RX_BUFFER_SIZE 64
 class HardwareSerial : public Print
 {
 public:

@@ -166,6 +166,13 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **Lost serial input turns the heaters off.** A sender that streams commands
+  without waiting overruns the 64-byte receive buffer, and what is left can join
+  up into a valid command: streaming setpoints of 60 C or less, the firmware
+  accepted `R2TEMP=435.5`. Once the buffer has been full, both heaters go off, the
+  setpoints and on-times go to 0, `ERR: OVERRUN, heaters off` is printed, and
+  serial input is dropped until the line has been idle for 100 ms. A line over 63
+  characters is refused; it was cut. `test_serial_overrun` covers both.
 - **Serial commands no longer race an I2C frame** (#105).
   - `R1TEMP=` checked closed loop, parsed the number with interrupts on, then
     stored it. A `SET_MODE` open loop landing during the parse zeroed the

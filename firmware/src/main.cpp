@@ -511,6 +511,31 @@ void updateStatusLed()
 #endif
 }
 
+// Both relays off, and setpoints and on-times 0: nothing heats until new ones
+// arrive.
+void heatersOff()
+{
+    noInterrupts();
+    slice.relayHeater1.setpointTemperature = 0;
+    slice.relayHeater2.setpointTemperature = 0;
+    slice.relayHeater1.relayOnTime = 0;
+    slice.relayHeater2.relayOnTime = 0;
+    slice.relay1State = false;
+    slice.relay2State = false;
+    interrupts();
+
+    relaysLow();
+    // The loop may skip computeHeater() until a setpoint returns, as it does
+    // while the e-stop is held, and never see these at 0: drop the integral
+    // now, so heating restarts from 0.
+    relay1PID.SetMode(MANUAL);
+    relay2PID.SetMode(MANUAL);
+    pidOutput1 = 0;
+    pidOutput2 = 0;
+    // The last snapshot may still say to drive.
+    snapshotDue = true;
+}
+
 // The line is sampled every pass by estopInput.poll(), not edge-triggered.
 // The first LOW sample asserts the e-stop, so bounce or an edge train cannot
 // postpone a stop (#29); release needs the line HIGH for 25 ms without a
@@ -521,24 +546,7 @@ void processEStop(bsc::EStop::Event e)
 {
     if (e == bsc::EStop::Pressed)
     {
-        noInterrupts();
-        slice.relayHeater1.setpointTemperature = 0;
-        slice.relayHeater2.setpointTemperature = 0;
-        slice.relayHeater1.relayOnTime = 0;
-        slice.relayHeater2.relayOnTime = 0;
-        slice.relay1State = false;
-        slice.relay2State = false;
-        interrupts();
-
-        relaysLow();
-        // The loop skips computeHeater() while the e-stop is held, so it may
-        // never see these setpoints at 0: drop the integral now, so heating
-        // restarts from 0 when a setpoint returns after the release.
-        relay1PID.SetMode(MANUAL);
-        relay2PID.SetMode(MANUAL);
-        pidOutput1 = 0;
-        pidOutput2 = 0;
-
+        heatersOff();
         SLICE_DEBUG_PRINTLN(F("ESTOP PRESSED!"));
     }
     else if (e == bsc::EStop::Released)
