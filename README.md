@@ -14,7 +14,8 @@ RLHT drives one resistive AC heater from a BREAD backplane:
 
 The other heating and switching slices: HEAT drives DC heaters (12-24 V) with
 MOSFETs, RLAY switches general on/off loads with relays, and the THRM slices
-only read temperatures. Mains is allowed only on RLAY and RLHT.
+only read temperatures. Mains is allowed only on RLAY, RLHT and VCAC, which
+measures AC voltage.
 
 **Board:** S, 70 × 100 mm · **MCU:** Arduino Nano, socketed ·
 **Generation:** G3 · details in [`slice.yaml`](slice.yaml)
@@ -292,10 +293,11 @@ thermocouple front ends are a future idea.
 
 ## Mains case
 
-The board ships in a mains case variant: flame-rated material (V-0 PETG or
+**No mains case exists yet. The case on the site is the standard one: never use
+it with mains.** The mains case will have flame-rated material (V-0 PETG or
 PC-FR), a screw-secured cover, cord grips, an internal wall between the mains
-and thermocouple wiring, baffled vents and a "disconnect mains" label. The
-case design is a pending follow-up in bread-mechanical.
+and thermocouple wiring, baffled vents and a "disconnect mains" label. Its
+design is a pending follow-up in bread-mechanical.
 
 ## The board
 
@@ -310,7 +312,9 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   F.1, F.2 and F.4), for altitudes up to 2000 m:
   - 5.6 mm mains to SELV (reinforced);
   - 1.5 mm between other mains nets (functional; the 4 kV of OVC III asks
-    3.0 mm of basic insulation, Table F.2);
+    3.0 mm of basic insulation, Table F.2), with two exceptions: 0.94 mm between
+    U9's pins 1 and 2, its LEDs, with about 1.2 V across them; and 0.94 mm from
+    U8's unused pin 5 to its pins 4 and 6, so 1.88 mm in total between those two;
   - 3.0 mm from the live input and the fused live to the heater output, where
     an arc would bypass the relays. It is measured to the copper, the fuse clips
     and caps, and Q4's tab and leads. J5's inner metal and RV1's leads and disc
