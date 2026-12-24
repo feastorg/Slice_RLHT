@@ -50,17 +50,23 @@ does the test may set stricter ones.
       Clips to the board edge: 5.6 mm or more. Measure with a caliper.
 - [ ] R15 with R29 reads 5 kΩ, R17 1 kΩ, R18 220 kΩ and R19 1 MΩ, each measured
       before the board is powered and allowing for the parts around it.
+- [ ] D8 conducts one way only (diode test, +5V to ground). F2 reads 1 Ω or less.
+- [ ] R30 reads 22 Ω. C16 reads 22 nF, measured before it is fitted.
 - [ ] JP1 is open.
 - [ ] Wiring, by continuity: line reaches J5 pin 2 (L IN), the heater is on pin 1
       (L OUT), and neutral runs straight through without being switched.
 - [ ] Earth continuity from the cord's earth pin to the heater sheath and frame:
       0.1 Ω† or less, plus the resistance of the cord.
-- [ ] Insulation resistance, mains (J5) to the bus (J1): 500 V DC, 2 MΩ† or more.
-      Discharge the board afterwards.
-- [ ] Withstand, mains to the bus. The voltage comes from the standard the
+- [ ] For the next two tests, make two groups. Mains: F1 fitted, and J5 pins 1 and 2
+      joined. Low voltage: all ten pins of J1, J2's two and J3's two joined. K_S is
+      open, so a probe on L IN alone would reach only J5 pin 2, F1 and one contact of K1,
+      and would miss Q4, U8, U9, RV1, C16 and K2.
+- [ ] Insulation resistance, mains group to low-voltage group: 500 V DC, 2 MΩ† or
+      more. Discharge the board afterwards.
+- [ ] Withstand, mains group to low-voltage group. The voltage comes from the standard the
       finished heater is built to, and stays inside the ratings of K1, K2, U8 and
       U9. Discharge the board afterwards.
-- [ ] Withstand, L IN to L OUT with both relays open: below the 1000 VAC of the
+- [ ] Take both joints off. Withstand, L IN to L OUT with both relays open: below the 1000 VAC of the
       relay's open contact (Omron J117-E1-17 p3). Discharge it afterwards.
 
 ### 3. 12 V only, J5 disconnected from mains
@@ -72,6 +78,15 @@ does the test may set stricter ones.
 - [ ] Hold TRIAC_DRV high: the opto-triac LED goes off within 45 ms.
 - [ ] Unplug each thermocouple, and hold SO low: the firmware reports a sensor
       fault and does not heat.
+- [ ] Which probe is which: warm the probe at J2 by hand. TC1 rises and TC2 does
+      not. Then warm the one at J3: TC2 rises and TC1 does not.
+- [ ] Polarity: a reading that falls when its probe is warmed is wired the wrong way
+      round. A reversed TC1 calls for more heat as the heater warms, and a reversed TC2
+      never trips.
+- [ ] Short each probe's two wires together at the far end of its cable while the
+      other probe is warm. The MAX31855K reports no fault for this: the reading goes to the
+      temperature of the board. The firmware must raise a fault when TC1 and TC2 disagree,
+      and must not heat.
 - [ ] Inject these faults one at a time, on this board or on a sacrificial one of
       the same build. Switch off before each change.
 
@@ -86,6 +101,7 @@ does the test may set stricter ones.
 | Q3 drain to source | K_S stays closed. The firmware still opens K_B |
 | Q5 drain to source | K_B closes with K_S. E_STOP and HTR_EN open both |
 | C15 shorted | The LED stays on while TRIAC_DRV is high. E_STOP and HTR_EN turn it off |
+| U1 pin 3 to pin 5, on a sacrificial board only | F2 opens and both relays open. Record +5V on a scope: 7.5 V or less |
 
 - [ ] On a board that will go on mains: remove every injected fault, resolder
       every lifted part, clean and inspect. Then repeat the resistor checks of
@@ -104,8 +120,14 @@ isolating transformer. Use differential or isolated probes.
       TCO open.
 - [ ] Simulate a welded K_S and a shorted pair, one at a time: the self-test
       refuses to heat.
+- [ ] Simulate a pair shorted in one direction: a diode of 600 V or more across it,
+      first one way round, then the other. SENSE gives one pulse per mains period, not
+      two, and the self-test refuses to heat.
 - [ ] Close K_S at least 100† times at random phase, some at the voltage peak. Q4
-      must not conduct. Record the rate of voltage rise across Q4 and U8.
+      must not conduct. Record the rate of voltage rise across Q4 and U8. The
+      transformer and the limiter slow it, so this does not stand in for the same test in
+      stage 5.
+- [ ] With no heat wanted, K_S is open and SENSE shows no pulses.
 - [ ] E_STOP during heating turns the lamp off.
 
 ### 5. Full supply
@@ -116,7 +138,8 @@ Without the transformer and the limiter: the RCD is in circuit. Case closed.
 - [ ] Before plugging in, check at the outlet that line and neutral are the right
       way round.
 - [ ] Repeat the K_S closing test of stage 4 at the full supply, with a load of
-      about 1 A and before any larger one. Q4 must not conduct.
+      about 1 A and before any larger one. Q4 must not conduct. Record the rate of
+      voltage rise: 600 V/µs is U8's limit.
 - [ ] Step the load: about 1 A, 5 A, then 10 A.
 - [ ] E_STOP at 10 A opens the load, ten† times. Repeat the welded-contact
       self-test afterwards.
