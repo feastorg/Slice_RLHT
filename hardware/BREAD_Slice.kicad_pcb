@@ -10747,6 +10747,37 @@
 			(net "/Mains switch/AC_L_IN")
 			(uuid "34571262-66e8-4100-b014-d91d2655f52d")
 		)
+		(zone
+			(layers "F.Cu" "B.Cu")
+			(uuid "81146ee6-e2d6-4518-90a3-cc24a3f976af")
+			(name "live clips + 3 mm")
+			(hatch edge 0.5)
+			(connect_pads
+				(clearance 0)
+			)
+			(min_thickness 0.25)
+			(keepout
+				(tracks allowed)
+				(vias allowed)
+				(pads allowed)
+				(copperpour allowed)
+				(footprints allowed)
+			)
+			(placement
+				(enabled no)
+				(sheetname "")
+			)
+			(fill
+				(thermal_gap 0.5)
+				(thermal_bridge_width 0.5)
+				(island_removal_mode 0)
+			)
+			(polygon
+				(pts
+					(xy 177.6 53.85) (xy 190 53.85) (xy 190 82.46) (xy 177.6 82.46)
+				)
+			)
+		)
 		(embedded_fonts no)
 		(model "${KICAD10_3DMODEL_DIR}/Fuse.3dshapes/Fuseholder_Clip-5x20mm_Keystone_3517_Inline_P23.11x6.76mm_D1.70mm_Horizontal.step"
 			(offset
@@ -20895,6 +20926,28 @@
 		(layer "Edge.Cuts")
 		(uuid "4260f0a8-ef1b-41f3-bf98-9e2ac46a984a")
 	)
+	(gr_text "TC1 -"
+		(at 186.85 122.33 0)
+		(layer "F.SilkS")
+		(uuid "97b9f915-b805-4b6d-aef4-796f2de5a42f")
+		(effects
+			(font
+				(size 0.8 0.65)
+				(thickness 0.12)
+			)
+		)
+	)
+	(gr_text "TC2 +"
+		(at 190.35 122.33 0)
+		(layer "F.SilkS")
+		(uuid "29c1a9ec-38e4-4e77-8e9c-b764904ffc70")
+		(effects
+			(font
+				(size 0.8 0.65)
+				(thickness 0.12)
+			)
+		)
+	)
 	(gr_text "L IN"
 		(at 181.65 91.2 0)
 		(layer "F.SilkS")
@@ -20917,17 +20970,6 @@
 			)
 		)
 	)
-	(gr_text "1-"
-		(at 186.6 122.33 0)
-		(layer "F.SilkS")
-		(uuid "97b9f915-b805-4b6d-aef4-796f2de5a42f")
-		(effects
-			(font
-				(size 0.8 0.8)
-				(thickness 0.12)
-			)
-		)
-	)
 	(gr_text "TC1 +"
 		(at 190.4 115.07 0)
 		(layer "F.SilkS")
@@ -20943,17 +20985,6 @@
 		(at 190.4 129.6 0)
 		(layer "F.SilkS")
 		(uuid "36bff0a6-5017-4bd0-9b83-d47e338a6d93")
-		(effects
-			(font
-				(size 0.8 0.8)
-				(thickness 0.12)
-			)
-		)
-	)
-	(gr_text "2+"
-		(at 190.5 122.33 0)
-		(layer "F.SilkS")
-		(uuid "29c1a9ec-38e4-4e77-8e9c-b764904ffc70")
 		(effects
 			(font
 				(size 0.8 0.8)
@@ -23215,12 +23246,28 @@
 		(uuid "2960c2c7-0765-4c13-8a58-ba0ab3d81533")
 	)
 	(via
+		(at 169.72 73.25)
+		(size 1.2)
+		(drill 0.6)
+		(layers "F.Cu" "B.Cu")
+		(net "/Mains switch/AC_SW")
+		(uuid "716d8513-8e03-4d01-9713-1737a6af7d63")
+	)
+	(via
 		(at 170.7 72.5)
 		(size 1.2)
 		(drill 0.6)
 		(layers "F.Cu" "B.Cu")
 		(net "/Mains switch/AC_SW")
 		(uuid "79e7cdad-a2d4-4782-a94f-ccbb15397888")
+	)
+	(via
+		(at 169.72 71.75)
+		(size 1.2)
+		(drill 0.6)
+		(layers "F.Cu" "B.Cu")
+		(net "/Mains switch/AC_SW")
+		(uuid "a33edf1b-361b-4521-9bf1-47d7c4a57a1b")
 	)
 	(via
 		(at 170.7 74)
@@ -27428,37 +27475,6 @@
 	)
 	(zone
 		(layers "F.Cu" "B.Cu")
-		(uuid "81146ee6-e2d6-4518-90a3-cc24a3f976af")
-		(name "F1 live clips + 3 mm")
-		(hatch edge 0.5)
-		(connect_pads
-			(clearance 0)
-		)
-		(min_thickness 0.25)
-		(keepout
-			(tracks allowed)
-			(vias allowed)
-			(pads allowed)
-			(copperpour allowed)
-			(footprints allowed)
-		)
-		(placement
-			(enabled no)
-			(sheetname "")
-		)
-		(fill
-			(thermal_gap 0.5)
-			(thermal_bridge_width 0.5)
-			(island_removal_mode 0)
-		)
-		(polygon
-			(pts
-				(xy 177.6 53.85) (xy 190 53.85) (xy 190 82.46) (xy 177.6 82.46)
-			)
-		)
-	)
-	(zone
-		(layers "F.Cu" "B.Cu")
 		(uuid "9ef5ae63-d384-5f66-acd0-b1ad513f597f")
 		(name "barrier (8 mm, no copper)")
 		(hatch edge 0.5)
@@ -27526,6 +27542,37 @@
 				(xy 186.946 129.8321) (xy 187.6 129.7893) (xy 188.254 129.8321) (xy 188.8969 129.96) (xy 189.5175 130.1707)
 				(xy 190.1054 130.4606) (xy 190.6503 130.8247) (xy 191.1431 131.2569) (xy 191.5753 131.7497) (xy 191.9394 132.2946)
 				(xy 192.2293 132.8825) (xy 192.44 133.5031) (xy 192.5679 134.146)
+			)
+		)
+	)
+	(zone
+		(layers "F.Cu" "B.Cu")
+		(uuid "ded918f5-721e-46d1-8431-d049fee6d244")
+		(name "front edge 5.35 mm")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+			(island_removal_mode 0)
+		)
+		(polygon
+			(pts
+				(xy 187.25 39.8) (xy 192.6 39.8) (xy 192.6 139.8) (xy 187.25 139.8)
 			)
 		)
 	)
