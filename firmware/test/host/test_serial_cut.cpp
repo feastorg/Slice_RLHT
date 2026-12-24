@@ -36,6 +36,10 @@ int main()
     Serial.out.clear();
     type("R1TEMP=40\n", 5000);
     host_check("a line too long is dropped too", sp1() == 40);
+    // So is one that was too long for a zero byte, with nothing behind it.
+    type(std::string("R1TEMP=1\0", 9));
+    type("R1TEMP=45\n", 5000);
+    host_check("a line cut behind a zero byte is dropped too", sp1() == 45);
     // A slow typist, up to 5 s between two keys, is understood.
     for (const char *k : {"R", "1", "T", "E", "M", "P", "=", "6", "0", "\n"})
         type(k, 4900);

@@ -352,6 +352,8 @@ int main()
         gains(100, 1);
         setpoint(400);
         run(400);
+        setpoint(30); // so that it is above the last setpoint
+        run(0.3);
         setpoint(0);
         run(60);
         const double then = h1.sensor;
@@ -399,6 +401,12 @@ int main()
     setpoint(200);
     s = run(3600);
     check("heater 1 warms the thermocouple of both", s, heaterFaults == 0 && h1.t > 190);
+    // After that heater 2 is checked again: its last setpoint was 30 C, not 200 C.
+    setpoint(0);
+    run(3 * 3600);
+    h1.welded = true;
+    s = run(3600);
+    check("and is checked again when heater 1 is off", s, heaterFaults == RLHT_FAULT_H2_OVERTEMP && h1.t < 150);
     slice.relayHeater2.thermocoupleSelect = 2;
     // Heater 2 has the same checks.
     heatupHours2 = RLHT_HEATUP_UNSET;
