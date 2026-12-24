@@ -14,6 +14,16 @@ builds `default_envs`, which is `gen2_nano`, so name the env when
 flashing: `pio run -e <env> -t upload`, for example `-e gen1_nano` for
 a gen1 Nano.
 
+## Heater supply
+
+**Gen1 and gen2: 12 to 24 V heater supplies only, never mains.** The copper of the relay
+contacts and heater terminals comes within 0.51 mm (gen1) and 1.25 mm (gen2) of the
+board's ground, which is the bus, the Nano and USB
+([distances](../docs/hardware-revisions.md#gen1-and-gen2-never-mains)).
+
+Give every heater its own thermal cutoff, in series with it. The firmware cannot open a
+relay that has welded, and it does not see every fault (below).
+
 ## Serial commands
 
 At 115200 baud, one command per line. `HELP` (or `?`) lists them.
@@ -60,8 +70,9 @@ that came before it.
 
 ## Command watchdog
 
-The watchdog boots disarmed unless the build defines
-`RLHT_WATCHDOG_BOOT_MS`. Once armed, by `BREAD_OP_SET_WATCHDOG` or
+**The watchdog boots disarmed** unless the build defines
+`RLHT_WATCHDOG_BOOT_MS`. Until a controller arms it, a heater keeps its setpoint or
+on-time for ever when the controller dies or the bus fails. Once armed, by `BREAD_OP_SET_WATCHDOG` or
 `WDOG=<ms>`, it trips when no I2C command, I2C reply or serial line has
 arrived within the timeout. A trip turns both relays off and zeroes both
 setpoints and open-loop on-times.
@@ -258,6 +269,10 @@ watchdog. Frames of type `0x00` are accepted. GET_ACK replies carry type
 `0x01`.
 
 ## Hardware e-stop
+
+**A broken or unplugged e-stop wire reads as released.** The pull-up holds the line HIGH,
+so the heaters go on and nothing tells you. Press the e-stop before each use and see the
+heaters go off.
 
 The e-stop input is D2 with the internal pull-up; a press pulls it LOW. The
 firmware samples it on every loop pass and through the 1 s boot wait. The

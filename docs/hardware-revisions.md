@@ -16,6 +16,24 @@ Which board generation is which, and how their pins differ.
 `hardware/` is not gen2. It uses MAX31855K converters, which the firmware's
 MAX6675 driver cannot read, and routes the thermocouple pins differently.
 
+## Gen1 and gen2: never mains
+
+**Gen1 and gen2 boards are for 12 to 24 V heater supplies only, never mains.** The boards
+are not built for it, whatever their relays carry. The smallest distance from the
+copper of the relay contacts and heater terminals to the board's ground, which is the bus,
+the Nano and USB, read from the board files:
+
+| Board files | Distance to ground | Where |
+|---|---|---|
+| `osf_2022-05-19`, `osf_2022-06-30`, `osf_2023-02-01`, `osf_2023-12-06` (gen1) | 0.51 mm | relay pins 2, 3 and 4 to the ground pour, B.Cu |
+| `finn_recent` (gen2) | 1.25 mm | all ten contact nets to the ground pour, B.Cu |
+| `hardware/` (G3) | 8 mm | mains to low voltage; what it still needs is in the [README](../README.md) |
+
+On gen1 the +12 V bus track also passes 1.04 mm from a contact. On `osf_2022-05-19`,
+`osf_2022-06-30` and `osf_2023-02-01` the minus terminal of the heater supply (J4 pin 2)
+is the board's ground itself. On gen2 two ground terminals (J8, J16) stand among the
+heater terminals.
+
 ## Pin maps
 
 Each net below is the Nano `A1` pad's net, read out of the PCB.

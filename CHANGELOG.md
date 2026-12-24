@@ -11,6 +11,9 @@ This project did not use formal release tags through most of its history, so thi
 - **A fault for a heater that warms while it is off**, as with a welded relay: 20 C of rise,
   after a minute with an on-time of 0, above the last setpoint. It sets the
   over-temperature bit. It cannot open the relay.
+- **The documents say that gen1 and gen2 boards are never for mains**, with the measured
+  distances, that a broken e-stop wire reads as released, that the command watchdog boots
+  disarmed, and what the firmware does not catch.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
   `RLHT_CAP_PID_PERCENT`, bread-crumbs-contracts 0.16.0). Six u16 gains x100, 0 to
   655.35: kp in % per C, ki in % per (C s), kd in % s per C. They are kept in
