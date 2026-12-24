@@ -71,7 +71,7 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 59 parts are placed by JLC, on both sides. These 15 are soldered by
+- Assembly: 61 parts are placed by JLC, on both sides. These 15 are soldered by
   hand: the mains parts (F1 with its clips FC1 and FC2, C16, J5, K1, K2, Q4, R30,
   RV1, U8 and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1). R30
   is on the back: keep it clear of the case's plastic, because it takes 18 W if C16
@@ -225,6 +225,10 @@ relay coils and the opto-triac LED, so:
     unattended with USB connected.**
   - A U1 that is only partly shorted may pass too little for F2, which opens within
     60 s only at 2 A or more (Bourns SF-1206F). +5V then stays near D8's 6.4 to 7 V.
+- The 5 V buck starts at about 7.6 V on the bus (8.1 V at most) and stops at about
+  6.7 V (7.4 V at most), so it stays off while only USB feeds the Slice. USB still puts
+  about 4 V on the bus of an unpowered Loaf: do not plug USB into a Slice there. Unplug
+  it before you switch the Loaf off: other Slices may lack this protection.
 - An open U4 output does the same: R17 (1 kΩ) holds the node below 0.3 V, with
   or without D2's internal pull-up (20 kΩ or more, through R14).
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it

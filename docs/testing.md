@@ -71,6 +71,9 @@ does the test may set stricter ones.
 
 ### 3. 12 V only, J5 disconnected from mains
 
+- [ ] With this Slice alone on the Loaf and nothing on its outputs: USB in, then switch
+      the 12 V on, with an oscilloscope on +5V. The peak stays under 5.5 V. This once:
+      normally switch the Loaf on first. Take USB out again.
 - [ ] K_S and K_B open on E_STOP low, on E_STOP unwired, on HTR_EN driven low by
       the firmware, with the Nano held in reset, and when 5 V is lost.
 - [ ] Hang the firmware on purpose: the watchdog resets the Nano and both relays
