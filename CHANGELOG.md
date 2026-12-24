@@ -177,6 +177,15 @@ This project did not use formal release tags through most of its history, so thi
   setpoints and on-times go to 0, `ERR: OVERRUN, heaters off` is printed, and
   serial input is dropped until the line has been idle for 100 ms. A line over 63
   characters is refused; it was cut. `test_serial_overrun` covers both.
+- **A dead thermocouple converter no longer keeps a heater on.** A MAX6675 data
+  line stuck low reads 0.00 C, which was taken as a temperature: at a 100 C
+  setpoint and the default gains relay 1 stayed on 10 % for ever, and at higher
+  gains it ran at full output until the no-rise fault after 2 minutes. A reading
+  of 0.00 C, or above the converter's 1023.75 C, now counts as an open
+  thermocouple does: the heater goes off at once, and
+  `RLHT_SENSOR_FAULT_READS` (3) in a row latch the sensor fault. GET_STATE shows
+  the temperature as invalid. A thermocouple at 0 C or below reads the same, so
+  a heater that cold no longer starts in closed loop.
 - **Serial commands no longer race an I2C frame** (#105).
   - `R1TEMP=` checked closed loop, parsed the number with interrupts on, then
     stored it. A `SET_MODE` open loop landing during the parse zeroed the
