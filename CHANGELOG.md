@@ -8,6 +8,14 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Added
 
+- **The G3 board, a hybrid AC heater slice** (`hardware/`, not built yet). One
+  240 VAC, 10 A channel: a triac makes and breaks the load, a relay carries it
+  and a second relay in series opens on E-stop or a fault. Two MAX31855K inputs.
+  It needs its own firmware (#109).
+- **Order numbers for every part of G3** (#19). U9 is the SFH620A-3X016, which
+  has the VDE approval the -3X006 lacks.
+- **`docs/testing.md`, "G3: before mains"**: the steps every G3 board passes
+  before it is connected to mains.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
   `RLHT_CAP_PID_PERCENT`, bread-crumbs-contracts 0.16.0). Six u16 gains x100, 0 to
   655.35: kp in % per C, ki in % per (C s), kd in % s per C. They are kept in
@@ -69,6 +77,12 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Changed
 
+- **G3 keeps live parts 3 mm from the heater output**, the metal of the fuse
+  clips and of Q4 included. The live clip stood 0.60 mm from Q4's tab, where an
+  arc bypasses the fuse and both relays. Q4, RV1, J5 and F1 moved, and design
+  rules hold the distance. The fuse is a T12.5A, within its clips' 15 A.
+- **G3's E-stop cut survives a shorted Q1 and an open R15**: R18, R19 and R29 are
+  new and R17 is 1 kΩ.
 - **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
   (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
   the firmware already answers with `crumbs_build_version_reply()`, so no
