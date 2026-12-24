@@ -43,7 +43,12 @@ This also clears setpoints and on-times that came over I2C, and the controller i
 not told: no flag or fault is set, and `GET_STATE` only shows them at 0. A
 controller that must keep a heater on has to read them back and send them again.
 
-A line over 63 characters is refused.
+A line over 63 characters is refused, and so is one with a zero byte.
+
+A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
+once it has: it answers `ERR: STALE, send it again`, and does not feed the command
+watchdog. Neither does a `WDCLEAR` or `FAULTCLEAR` begun before the trip or fault.
+Lines sent right behind a `WDCLEAR` or `FAULTCLEAR` do count.
 
 ## Command watchdog
 

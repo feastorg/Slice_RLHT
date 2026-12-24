@@ -166,6 +166,13 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **A half-sent serial line no longer outlives a hold.** `R1TIME=9` sent before an
+  e-stop, and `00` after its release, turned relay 1 on without a new command. In
+  the same way the rest of a `WDCLEAR` or `FAULTCLEAR` begun before a trip or a
+  fault cleared it. Every byte received before a hold begins or ends is now
+  stale, read or not, and a line with one answers `ERR: STALE, send it again`. A
+  line with a zero byte is refused; it ended early there. `test_serial_stale`
+  covers both. I2C frames come whole and are not affected.
 - **A watchdog reset recovers without a bootloader too.** `setup()` clears the
   ATmega328P's reset flags before `wdt_disable()`. While the watchdog's flag is
   set it cannot be turned off, so without a bootloader that clears it, as
