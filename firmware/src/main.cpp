@@ -548,7 +548,6 @@ void processEStop(bsc::EStop::Event e)
     }
 }
 
-// True on a pass that took a new reading.
 // A MAX6675 frame, as its driver returns it, or NAN if it is no temperature.
 // The driver returns NAN for an open thermocouple and for a data line stuck
 // high (0xFFFF), but 0.00 C for a line stuck low, so for a dead or unpowered
@@ -561,6 +560,7 @@ static double validReading(float celsius)
     return celsius > 0.0f && celsius <= 1023.75f ? celsius : NAN;
 }
 
+// True on a pass that took a new reading.
 bool measureThermocouples()
 {
     if (millis() - timing.lastThermoRead >= THERMO_UPDATE_TIME_MS)

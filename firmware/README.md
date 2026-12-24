@@ -93,8 +93,11 @@ build flag. The no-rise window has to be longer than the slowest healthy
 heat-up from cold at full output. A heater with no setpoint, or in open
 loop, can have its thermocouple unplugged without a fault. A MAX6675 also reads
 0.00 C for a thermocouple at 0 C or below, so a heater that cold does not start in
-closed loop: it latches the sensor fault. Gen1 boards check
-heater 1 only.
+closed loop: it latches the sensor fault. Warm it above 0 C first; open loop can do
+that, but only while someone watches it. Gen1 boards check heater 1 only.
+
+Open loop has no protection from a dead converter: the heater keeps its on-time, and
+the over-temperature check has no reading to act on.
 
 `BREAD_OP_GET_FAULTS` reports the latched bits, and GET_STATE sets
 `RLHT_FLAG_FAULT` while any is latched. While one is latched, `SET_MODE`,
