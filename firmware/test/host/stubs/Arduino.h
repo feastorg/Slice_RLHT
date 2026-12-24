@@ -40,6 +40,7 @@ inline long map(long x, long in_min, long in_max, long out_min, long out_max)
 #define PROGMEM
 typedef const char *PGM_P;
 #define strncmp_P strncmp
+#define strstr_P strstr
 #define strlen_P strlen
 #define strcmp_P strcmp
 

@@ -11,6 +11,7 @@ static char cmdBuf[64];
 static uint8_t cmdIdx = 0; // stops at sizeof cmdBuf, which marks a line too long
 
 static const unsigned long RX_IDLE_MS = 100;
+static const unsigned long RX_LINE_MS = 5000; // a line that stops for longer is dropped
 static bool rxOverrun = false; // dropping input until the line is idle
 static uint8_t rxOld = 0;      // unread bytes from before the last change of a hold
 static bool rxStale = false;   // the line in hand has a byte from before it
@@ -89,6 +90,20 @@ static void printTempOutOfRange()
     Serial.println(F("C)"));
 }
 
+// The rest of a cut line can stand before the next one: "R1TER1TEMP=0". Such a
+// line is refused, but an R1TEMP=0 or R2TEMP=0 at its end still turns that heater
+// off. No command holds TEMP= but at its start.
+static char *skipCutLine(char *cmd)
+{
+    char *last = nullptr;
+    for (char *p = cmd; (p = strstr_P(p, PSTR("TEMP="))) != nullptr; ++p)
+        last = p;
+    float value;
+    if (last && last - cmd > 2 && bsc::parseFloat(last + 5, 0.0f, 0.0f, &value))
+        return last - 2;
+    return cmd;
+}
+
 static void processCommand(char *cmd)
 {
     // Trim leading/trailing whitespace in-place.
@@ -102,6 +117,7 @@ static void processCommand(char *cmd)
 
     if (*cmd == '\0')
         return;
+    cmd = skipCutLine(cmd);
 
     // A serial operator is a live master too: feed the command watchdog,
     // unless a commands-only lease is set. Only WDCLEAR clears a trip; any
@@ -563,6 +579,19 @@ void serialCommands()
     checkOverrun();
     if (rxOverrun)
         return;
+    // Half a line would wait for ever: its rest, or just a line end, would run it
+    // hours later.
+    static unsigned long lastByte = 0;
+    if (Serial.available())
+    {
+        if (cmdIdx && millis() - lastByte >= RX_LINE_MS)
+        {
+            cmdIdx = 0;
+            rxStale = false;
+            Serial.println(F("ERR: line cut, send it again"));
+        }
+        lastByte = millis();
+    }
     while (Serial.available())
     {
         char c = (char)Serial.read();

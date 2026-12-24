@@ -46,6 +46,11 @@ controller that must keep a heater on has to read them back and send them again.
 
 A line over 63 characters is refused, and so is one with a zero byte.
 
+A line that stops for 5 s before its end is dropped, and the next byte answers
+`ERR: line cut, send it again`. When a new line follows a cut one sooner than that, the
+two are one line and are refused, but an `R1TEMP=0` or `R2TEMP=0` at the end of it still
+turns that heater off.
+
 A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
 once it has: it answers `ERR: STALE, send it again`, and does not feed the command
 watchdog. During the hold, a line begun before it answers the same, a clear or a
