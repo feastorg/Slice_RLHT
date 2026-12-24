@@ -14,6 +14,17 @@ This project did not use formal release tags through most of its history, so thi
 - **The documents say that gen1 and gen2 boards are never for mains**, with the measured
   distances, that a broken e-stop wire reads as released, that the command watchdog boots
   disarmed, and what the firmware does not catch.
+- **The G3 board, a hybrid AC heater slice** (`hardware/`, not built yet). One
+  240 VAC, 10 A channel: a triac makes and breaks the load, a relay carries it
+  and a second relay in series opens on E-stop or a fault. Two MAX31855K inputs.
+  It needs its own firmware (#109).
+- **Order numbers for every part of G3** (#19). U9 is the SFH620A-3X016, which
+  has the VDE approval the -3X006 lacks.
+- **G3: a snubber across the triac** (R30, C16), which slows the voltage step when
+  the safety relay closes, and **a clamp and a fuse for the 5 V rail** (D8, F2), so a
+  shorted regulator ends with both relays open.
+- **`docs/testing.md`, "G3: before mains"**: the steps every G3 board passes
+  before it is connected to mains.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
   `RLHT_CAP_PID_PERCENT`, bread-crumbs-contracts 0.16.0). Six u16 gains x100, 0 to
   655.35: kp in % per C, ki in % per (C s), kd in % s per C. They are kept in
@@ -87,6 +98,14 @@ This project did not use formal release tags through most of its history, so thi
   `R2TIME=0` or `MODE=CLOSED_LOOP` right behind one still counts. Before, `R1TEMP=300`
   without its line end ran whenever the next one came, and an off behind half a line was
   lost.
+- **G3 keeps live parts 3 mm from the heater output**, the metal of the fuse
+  clips and of Q4 included. The live clip stood 0.60 mm from Q4's tab, where an
+  arc bypasses the fuse and both relays. Q4, RV1, J5 and F1 moved, and design
+  rules hold the distance. The fuse is a T12.5A, within its clips' 15 A.
+- **G3's E-stop circuit loses less to one fault**: R18, R19 and R29 are new and
+  R17 is 1 kΩ. With Q1 shorted, E_STOP no longer opens the relays in hardware;
+  HTR_EN still does. Before this change, a gate-to-drain short lost both. An
+  open R15 no longer affects either.
 - **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
   (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
   the firmware already answers with `crumbs_build_version_reply()`, so no
