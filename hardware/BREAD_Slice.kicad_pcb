@@ -21189,14 +21189,130 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "MAINS 240 VAC - disconnect before opening"
-		(at 168.6 41.43 0)
+	(gr_line
+		(start 181.87 45.96)
+		(end 178.87 40.76)
+		(stroke
+			(width 0.4)
+			(type solid)
+		)
 		(layer "B.SilkS")
-		(uuid "3db9d23c-c485-4b3d-842d-547e9fba9d24")
+		(uuid "f735999f-ac02-4ed2-bec4-606f28b21b68")
+	)
+	(gr_line
+		(start 181.327 45.9246)
+		(end 181.593 45.5154)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "9021543a-225c-48bc-990b-cdaa813a2fd3")
+	)
+	(gr_line
+		(start 179.15 43.39)
+		(end 178.95 43.57)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "180e0cfb-1d4b-4dc8-940a-5a97f764e61e")
+	)
+	(gr_line
+		(start 179.13 44.72)
+		(end 178.66 44.82)
+		(stroke
+			(width 0.1016)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "c243c5b9-fb38-486e-aa3e-4a34f60094c4")
+	)
+	(gr_line
+		(start 179.005 43.655)
+		(end 178.755 43.825)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "aa4ada97-d958-4b6f-ba80-9521365182ab")
+	)
+	(gr_line
+		(start 178.995 41.22)
+		(end 178.745 41.22)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "6d006484-2b63-463a-a55e-7848196c5394")
+	)
+	(gr_line
+		(start 178.87 40.76)
+		(end 175.87 45.96)
+		(stroke
+			(width 0.4)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "85d5b4dc-ac41-48a3-9a7f-caa1616d372b")
+	)
+	(gr_line
+		(start 176.403 45.9246)
+		(end 176.137 45.5154)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "3f336072-db34-4bc2-a5dd-19f09001437d")
+	)
+	(gr_line
+		(start 175.87 45.96)
+		(end 181.87 45.96)
+		(stroke
+			(width 0.4)
+			(type solid)
+		)
+		(layer "B.SilkS")
+		(uuid "eabe7458-6eb4-432e-90ce-56911aedd7e2")
+	)
+	(gr_poly
+		(pts
+			(xy 179.191 43.644) (xy 178.344 43.1889) (xy 178.821 44.9246) (xy 178.577 44.7764) (xy 179.011 45.422)
+			(xy 179.17 44.66) (xy 179.001 44.8928) (xy 178.8 43.6334) (xy 179.614 44.0673) (xy 179.085 42.1941)
+			(xy 178.567 42.1941)
+		)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill yes)
+		(layer "B.SilkS")
+		(uuid "7429bc09-15c6-4b08-922c-d72a03068005")
+	)
+	(gr_text "DANGER 240 VAC"
+		(at 154.6 41.8 0)
+		(layer "B.SilkS")
+		(uuid "b23bc0d4-15e5-4a7a-b9c3-a1e33409ac17")
 		(effects
 			(font
-				(size 0.8 0.8)
-				(thickness 0.12)
+				(size 1.8 1.8)
+				(thickness 0.27)
+			)
+			(justify mirror)
+		)
+	)
+	(gr_text "DISCONNECT MAINS BEFORE OPENING"
+		(at 154.6 44.1 0)
+		(layer "B.SilkS")
+		(uuid "f7e793d6-4883-44a6-b9f1-cad223c71a34")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
 			)
 			(justify mirror)
 		)
