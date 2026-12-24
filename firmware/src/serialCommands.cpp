@@ -523,7 +523,6 @@ static void checkOverrun()
         rxOverrun = true;
         cmdIdx = 0;
         cmdTooLong = false;
-        rxOld = 0;
         rxStale = false;
         heatersOff();
         Serial.println(F("ERR: OVERRUN, heaters off"));
@@ -535,7 +534,10 @@ static void checkOverrun()
         lastRx = millis();
     }
     if (millis() - lastRx >= RX_IDLE_MS)
+    {
         rxOverrun = false;
+        rxOld = 0; // those were dropped with the rest
+    }
 }
 
 // Of a line that is too long only an off at its end counts. Leaves that in cmdBuf.
