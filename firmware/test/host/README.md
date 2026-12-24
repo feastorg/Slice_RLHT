@@ -52,6 +52,7 @@ the board. `make` exits non-zero if any check fails.
 | `test_status_led.cpp` | Blue through the boot wait, then green or red on the first `loop()` pass, with the e-stop released or held from power-up; no LED driven on gen1 (#46) |
 | `test_status_led_hold.cpp` | Amber while a command-watchdog trip or a latched heater fault holds the heaters off, red over amber while the e-stop is held, amber again on the release while the hold stays latched, and green once it is cleared; no LED driven on gen1 |
 | `test_mask_rate.cpp` | The loop opens a masked window only on a thermocouple reading or once `RLHT_SNAPSHOT_INTERVAL_MS` has passed, not on every pass (#81): counted over 3 s of closed-loop heating through a `noInterrupts()` that counts. A duty change still reaches relay 1 within the interval, and the e-stop drops it on the next pass |
+| `test_watchdog_reset.cpp` | After a watchdog reset with its flag still set, as without a bootloader, `setup()` clears the flag, so the watchdog is off through the boot wait, and turns it on again after it |
 
 ## Writing a test
 

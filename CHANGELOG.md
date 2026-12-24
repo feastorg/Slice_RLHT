@@ -166,6 +166,10 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **A watchdog reset recovers without a bootloader too.** `setup()` clears the
+  ATmega328P's reset flags before `wdt_disable()`. While the watchdog's flag is
+  set it cannot be turned off, so without a bootloader that clears it, as
+  optiboot does, the Nano reset every 16 ms for ever.
 - **Lost serial input turns the heaters off.** A sender that streams commands
   without waiting overruns the 64-byte receive buffer, and what is left can join
   up into a valid command: streaming setpoints of 60 C or less, the firmware

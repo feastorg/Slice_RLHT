@@ -262,6 +262,12 @@ static void applyPendingPeriods()
 
 void setup()
 {
+#ifdef MCUSR
+    // On the ATmega328P the flag of a watchdog reset keeps the watchdog on, at
+    // 16 ms, whatever wdt_disable() does. optiboot clears it; without a
+    // bootloader nothing else does.
+    MCUSR = 0;
+#endif
     wdt_disable();
     // e-stop: no external bias resistor on current boards, so use the internal
     // pull-up. Enable it first, so it has the rest of setup to charge the
