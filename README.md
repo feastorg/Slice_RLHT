@@ -269,9 +269,10 @@ The cut has one channel. These single faults defeat a part of it:
 | U1's upper switch shorted | the 5 V rail: 12 V reaches it until F2 opens | with no USB cable in the Nano, both relays open by themselves when +5V is gone |
 | K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
 
-An open R15, R17, R19, R29, D8, R30 or C16, or a shorted R18, changes nothing that
-can be seen from outside, so measure them when the board is built. With D8 open, a
-short in U1 can take E_STOP and HTR_EN together.
+An open R15, R17, R19, R29, R32, D8, R30 or C16, or a shorted R18 or R31, changes
+nothing that can be seen from outside, so measure them when the board is built. With
+D8 open, a short in U1 can take E_STOP and HTR_EN together. With R32 open or R31
+shorted, +5V can rise too high when the Loaf comes back with USB in.
 
 One of these with a second one, or with a hidden one, can leave only the
 external thermal cutoff and the supply: both relays welded by a short circuit,

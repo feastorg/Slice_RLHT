@@ -48,7 +48,8 @@ does the test may set stricter ones.
       marked as the VDE version.
 - [ ] Live clips to Q4's tab and to the heater-output copper: 3.0 mm or more.
       Clips to the board edge: 5.6 mm or more. Measure with a caliper.
-- [ ] R15 with R29 reads 5 kΩ, R17 1 kΩ, R18 220 kΩ and R19 1 MΩ, each measured
+- [ ] R15 with R29 reads 5 kΩ, R17 1 kΩ, R18 220 kΩ, R19 1 MΩ,
+      R31 100 kΩ and R32 18 kΩ, each measured
       before the board is powered and allowing for the parts around it.
 - [ ] D8 conducts one way only (diode test, +5V to ground). F2 reads 1 Ω or less.
 - [ ] R30 reads 22 Ω. C16 reads 22 nF, measured before it is fitted.
@@ -108,8 +109,9 @@ does the test may set stricter ones.
 
 - [ ] On a board that will go on mains: remove every injected fault, resolder
       every lifted part, clean and inspect. Then repeat the resistor checks of
-      stage 2 and the first check of this stage. A sacrificial board never goes
-      on mains.
+      stage 2, and the check that K_S and K_B open on every stop: E_STOP low,
+      E_STOP unwired, HTR_EN low, the Nano in reset, and 5 V lost. A sacrificial
+      board never goes on mains.
 
 ### 4. First mains, current limited
 
