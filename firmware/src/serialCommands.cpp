@@ -322,88 +322,27 @@ static void processCommand(char *cmd)
             Serial.println(F("TC select 1 or 2"));
         }
     }
-    else if (starts_with_P(cmd, PSTR("R1KP=")))
+    else if (cmd[0] == 'R' && (cmd[1] == '1' || cmd[1] == '2') && cmd[2] == 'K' && strchr("PID", cmd[3]) &&
+             cmd[3] && cmd[4] == '=')
     {
+        RelayHeater &h = cmd[1] == '1' ? slice.relayHeater1 : slice.relayHeater2;
+        const char gain = cmd[3] + ('a' - 'A');
         float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KP=")), 0.0f, 65.535f, &value))
+        if (bsc::parseFloat(cmd + 5, 0.0f, 65.535f, &value))
         {
-            storeMasked(slice.relayHeater1.Kp, value);
-            Serial.print(F("R1 Kp: "));
+            storeMasked(gain == 'p' ? h.Kp : gain == 'i' ? h.Ki : h.Kd, value);
+            Serial.print('R');
+            Serial.print(cmd[1]);
+            Serial.print(F(" K"));
+            Serial.print(gain);
+            Serial.print(F(": "));
             Serial.println(value);
         }
         else
         {
-            Serial.println(F("Kp must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R1KI=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KI=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater1.Ki, value);
-            Serial.print(F("R1 Ki: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Ki must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R1KD=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KD=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater1.Kd, value);
-            Serial.print(F("R1 Kd: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Kd must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R2KP=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KP=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater2.Kp, value);
-            Serial.print(F("R2 Kp: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Kp must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R2KI=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KI=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater2.Ki, value);
-            Serial.print(F("R2 Ki: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Ki must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R2KD=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KD=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater2.Kd, value);
-            Serial.print(F("R2 Kd: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Kd must be 0 to 65.535"));
+            Serial.print('K');
+            Serial.print(gain);
+            Serial.println(F(" must be 0 to 65.535"));
         }
     }
     else if (starts_with_P(cmd, PSTR("R1PERIOD=")))

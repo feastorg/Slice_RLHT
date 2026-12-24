@@ -53,6 +53,7 @@ class Print
 public:
     std::string out;
     void print(const char *s) { out += s; }
+    void print(char c) { out += c; }
     void println(const char *s) { out += s; out += "\n"; }
     void println() { out += "\n"; }
     template <typename T> void print(T v) { out += std::to_string(v); }
