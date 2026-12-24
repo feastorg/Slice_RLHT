@@ -9,7 +9,9 @@
 // Static receive buffer — no heap allocation.
 static char cmdBuf[64];
 static uint8_t cmdIdx = 0;
-static bool cmdTooLong = false; // then cmdBuf has only the end of the line, for an off
+// 1: the line is too long or has a zero byte, and cmdBuf has only its end, for an
+// off. 2 on top: an off stands in what is gone.
+static uint8_t cmdTooLong = 0;
 static const uint8_t TAIL = 24; // that much of it: the longest off, with some spaces
 
 static const unsigned long RX_IDLE_MS = 100;
@@ -103,31 +105,49 @@ static void printOnlyIn(char heater, const __FlashStringHelper *what)
     Serial.println(F("_LOOP. OFF: both heaters off"));
 }
 
-// OFF, R1TEMP=0, R2TEMP=0, R1TIME=0, R2TIME=0 and MODE=CLOSED_LOOP, in any case,
-// and nothing behind them: they can only turn a heater off.
-static bool isOff(const char *s)
+// How long the off is that s begins with, 0 if it does not: OFF, R1TEMP=0, R2TEMP=0,
+// R1TIME=0, R2TIME=0 and MODE=CLOSED_LOOP, in any case. They can only turn a heater
+// off.
+static uint8_t offLength(const char *s)
 {
-    if (strcasecmp_P(s, PSTR("OFF")) == 0)
-        return true;
+    if (strncasecmp_P(s, PSTR("OFF"), 3) == 0)
+        return 3;
     if (strncasecmp_P(s, PSTR("MODE="), 5) == 0)
-        return strcasecmp_P(s + 5, PSTR("CLOSED_LOOP")) == 0 || strcmp_P(s + 5, PSTR("0")) == 0;
-    float value;
-    return (*s == 'R' || *s == 'r') && (s[1] == '1' || s[1] == '2') &&
-           (strncasecmp_P(s + 2, PSTR("TEMP="), 5) == 0 || strncasecmp_P(s + 2, PSTR("TIME="), 5) == 0) &&
-           bsc::parseFloat(s + 7, 0.0f, 0.0f, &value);
+        return strncasecmp_P(s + 5, PSTR("CLOSED_LOOP"), 11) == 0 ? 16 : s[5] == '0' ? 6 : 0;
+    if ((*s != 'R' && *s != 'r') || (s[1] != '1' && s[1] != '2') ||
+        (strncasecmp_P(s + 2, PSTR("TEMP="), 5) != 0 && strncasecmp_P(s + 2, PSTR("TIME="), 5) != 0) ||
+        s[7] <= ' ') // strtod() would skip it, the command does not
+        return 0;
+    char *end;
+    return strtod(s + 7, &end) == 0 && end != s + 7 ? end - s : 0;
+}
+
+// Whether an off begins in the first n characters, whatever is behind it.
+static bool hasOff(const char *s, uint8_t n)
+{
+    while (n--)
+        if (offLength(s++))
+            return true;
+    return false;
 }
 
 // The rest of a cut line can stand before the next one: "R1TER1TEMP=0". Such a
 // line is refused, but an off at its end still counts. Returns where it starts,
-// made upper case, or nullptr.
+// made upper case, or nullptr. When there is another one before it, a line end was
+// lost or damaged: only the last would count, so it is made an OFF, for both heaters.
 static char *findOff(char *line)
 {
-    for (; *line; ++line)
-        if (isOff(line))
+    for (char *off = line; *off; ++off)
+    {
+        const uint8_t n = offLength(off);
+        if (n && !off[n])
         {
-            strupper(line);
-            return line;
+            if ((cmdTooLong & 2) || hasOff(line, off - line))
+                strcpy_P(off, PSTR("OFF"));
+            strupper(off);
+            return off;
         }
+    }
     return nullptr;
 }
 
@@ -168,18 +188,6 @@ static void processCommand(char *cmd, bool stale)
         return;
     char *off = findOff(cmd);
     lineIsOff = off != nullptr;
-    // Two in a row are two lines whose line end was lost. Only the second would
-    // count, so both heaters go off.
-    if (off && off != cmd)
-    {
-        const char first = *off;
-        *off = '\0';
-        trimEnd(cmd);
-        const bool two = findOff(cmd) != nullptr;
-        *off = first;
-        if (two)
-            strcpy_P(off, PSTR("OFF"));
-    }
     if (off)
         cmd = off;
     // An off counts however old it is: refused, it would leave a heater on that
@@ -564,14 +572,15 @@ static void keep(char c)
 {
     if (c == '\0') // it would end the line early
     {
-        cmdTooLong = true;
+        cmdTooLong |= 1;
         return;
     }
     if (cmdIdx == sizeof(cmdBuf) - 1)
     {
+        // The last place of cmdBuf only ever holds a 0.
+        cmdTooLong |= hasOff(cmdBuf, cmdIdx - TAIL) ? 3 : 1;
         memmove(cmdBuf, cmdBuf + cmdIdx - TAIL, TAIL);
         cmdIdx = TAIL;
-        cmdTooLong = true;
     }
     cmdBuf[cmdIdx++] = c;
 }
@@ -582,7 +591,7 @@ static bool dropLine()
     cmdBuf[cmdIdx] = '\0';
     const bool off = endsInOff();
     cmdIdx = 0;
-    cmdTooLong = false;
+    cmdTooLong = 0;
     rxStale = false;
     if (off)
         processCommand(cmdBuf, true);
@@ -601,7 +610,7 @@ static void checkOverrun()
     if (Serial.available() >= SERIAL_RX_BUFFER_SIZE - 1)
     {
         cmdIdx = 0;
-        cmdTooLong = false;
+        cmdTooLong = 0;
         rxStale = false;
         heatersOff(); // again if it fills up while input is dropped
         if (!rxOverrun)
@@ -676,7 +685,7 @@ void serialCommands()
             cmdBuf[cmdIdx] = '\0';
             const bool fits = !cmdTooLong || endsInOff();
             cmdIdx = 0;
-            cmdTooLong = false;
+            cmdTooLong = 0;
             // What could heat is refused during a hold by its own handler, which
             // says why.
             const bool held = estopInput.asserted() || commandWatchdog.tripped() || heaterFaults != 0;

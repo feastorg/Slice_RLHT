@@ -20,6 +20,12 @@ static void type(const std::string &s, unsigned long later = 0)
         loop();
     while (!Serial.in.empty());
 }
+// In pieces, so that a long line does not fill the receive buffer.
+static void typeLong(const std::string &s)
+{
+    for (size_t i = 0; i < s.size(); i += 20)
+        type(s.substr(i, 20));
+}
 static double sp1() { return slice.relayHeater1.setpointTemperature; }
 static double sp2() { return slice.relayHeater2.setpointTemperature; }
 
@@ -250,24 +256,66 @@ int main()
             }
     type("OFF\n");
     type("MODE=0\n");
-    // Two offs in a row are two lines without the line end between them: both count.
-    for (const char *two : {"R1TEMP=0R2TEMP=0", "R2TEMP=0 R1TEMP=0", "OFFR2TEMP=0", "r1temp=0OFF", "xOFFR1TEMP=0", "R1TEMP=0R1TEMP=0R2TEMP=0"})
+    // Two offs in one line are two lines whose line end was lost or damaged: both count,
+    // whatever stands between them, and also when the line is too long to keep.
+    const std::string fill(39, 'x');
+    for (const std::string &two : std::initializer_list<std::string>{
+             "R1TEMP=0;R2TEMP=0", "OFF;R2TEMP=0", "R1TEMP=0R1KP=5R2TEMP=0", "r1temp=0.00\x80R2TEMP=0", "MODE=0;R1TEMP=0", "mode=closed_loop\tR2TEMP=0",
+             "R1TIME=0 R2TEMP=0", "R2TIME=-0,R1TEMP=0", "OFFR1TEMP=300R2TEMP=0", "R1TEMP=0\rR2TEMP=0", std::string("R1TEMP=0\0;R2TEMP=0", 18),
+             "R1TEMP=0" + fill + fill + "R2TEMP=0", fill + "OFF" + fill + "R2TEMP=0", fill + "aR2TEMP=0" + fill + "R1TEMP=0", fill.substr(1) + "R1TEMP=0" + fill + fill + fill + "R2TEMP=0",
+             fill + fill + "R1TEMP=0;R2TEMP=0", std::string(38, 'x') + "MODE=CLOSED_LOOP" + fill + "R2TEMP=0",
+             "R1TEMP=0R2TEMP=0", "R2TEMP=0 R1TEMP=0", "OFFR2TEMP=0", "r1temp=0OFF", "xOFFR1TEMP=0", "R1TEMP=0R1TEMP=0R2TEMP=0"})
         for (bool end : {true, false})
         {
             type("R1TEMP=200\n", 6000);
             type("R2TEMP=200\n");
             Serial.out.clear();
-            type(two);
+            typeLong(two);
             if (end)
                 type("\n");
             else
                 type("", 5000);
-            host_check(two, sp1() == 0 && sp2() == 0 && said("Both heaters off"));
+            host_check(two.c_str(), sp1() == 0 && sp2() == 0 && said("Both heaters off"));
         }
     type("R1TEMP=200\n");
     type("R2TEMP=200\n");
     type("R1TEMP=0.5R2TEMP=0\n");
     host_check("a setpoint before it is no off", sp1() == 200 && sp2() == 0);
+    // One alone turns off what it names, behind anything else.
+    for (const std::string &before : std::initializer_list<std::string>{
+             "", "x", "R1TEMP=0.1", "R1TEMP=01;", "R1TEMP= 0;", "R1TEMP=;", "R3TEMP=0;", "R1KP=0;", "MODE=1;", "MODE=CLOSED;", "OF;", "TEMP=0;", "R1TEMP=1e-3;", fill, fill + fill + fill,
+             fill + "R1TEMP=20", "R1TEMP=300" + fill + fill})
+    {
+        type("R1TEMP=200\n");
+        type("R2TEMP=200\n");
+        typeLong(before + "R2TEMP=0\n");
+        host_check(before.c_str(), sp1() == 200 && sp2() == 0);
+        // And nothing of it is left for the next line.
+        typeLong("R1TEMP=0" + before + "\n");
+        type("R2TEMP=100\n");
+        type("R1TEMP=200\n");
+        type("R1TEMP=0\n");
+        host_check("the next line starts from nothing", sp1() == 0 && sp2() == 100);
+    }
+    // Nor does one count twice that is still there when the start of its line goes.
+    for (int length = 36; length < 80; length++)
+    {
+        type("R1TEMP=200\n");
+        type("R2TEMP=200\n");
+        typeLong(std::string(length, 'x') + "R2TEMP=0          \n");
+        if (sp1() != 200)
+            host_check("one off behind a line of any length is one", false);
+    }
+    host_check("one off behind 36 to 79 characters turns off its heater", sp1() == 200 && sp2() == 0);
+    // With anything behind the last one it is refused, and says so.
+    for (const char *bad : {"R1TEMP=0;", "OFF;R1TEMP=300", "R1TEMP=0;R2TEMP=0;", "OFF OFF 1", "R1TEMP=0R2TEMP=0R1KP=5", "R1TEMP=0;R2TEMP= 0"})
+    {
+        type("R1TEMP=200\n");
+        type("R2TEMP=200\n");
+        Serial.out.clear();
+        type(std::string(bad) + "\n");
+        host_check(bad, sp1() == 200 && sp2() == 200 && (said("Temp out of range") || said("Invalid cmd!") || said("K")));
+    }
     betweenTwoQuestions();
     return host_finish();
 }

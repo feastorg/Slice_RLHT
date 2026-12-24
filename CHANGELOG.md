@@ -211,8 +211,9 @@ This project did not use formal release tags through most of its history, so thi
   byte was there, and looked at the 5 s only the first time. A line end that came between the
   two, a few microseconds, ran an `R1TEMP=300` left without one. The half line is now dropped
   when the 5 s are over, also if nothing more comes, and an off that waits counts then.
-- **Two offs without the line end between them both count.** Of `R1TEMP=0R2TEMP=0` only the
-  second did, and the reply named only that one. Both heaters now go off.
+- **Two offs in one line both count,** as when the line end between them was lost or
+  damaged. Of `R1TEMP=0R2TEMP=0` or `OFF;R2TEMP=0` only the last did, and the reply looked
+  normal. Both heaters now go off, whatever stands between the two.
 - **A serial off is no longer lost to a full receive buffer, a late line end or a zero
   byte.** After `ERR: OVERRUN` all input was dropped until the line had been idle for
   100 ms, an `R1TEMP=0` too, without a reply, while a setpoint over I2C counted. One whose
