@@ -172,7 +172,8 @@ This project did not use formal release tags through most of its history, so thi
   fault cleared it. Every byte received before a hold begins or ends is now
   stale, read or not, and a line with one answers `ERR: STALE, send it again`. A
   line with a zero byte is refused; it ended early there. `test_serial_stale`
-  covers both. I2C frames come whole and are not affected.
+  covers both. I2C frames come whole, and an I2C clear drops the serial lines
+  that came before it, also when it lands while one is being handled.
 - **A watchdog reset recovers without a bootloader too.** `setup()` clears the
   ATmega328P's reset flags before `wdt_disable()`. While the watchdog's flag is
   set it cannot be turned off, so without a bootloader that clears it, as

@@ -87,8 +87,11 @@ public:
     std::string in;
     void begin(unsigned long) {}
     int available() { return (int)in.size(); }
+    void (*onRead)() = nullptr;
     int read()
     {
+        if (onRead)
+            onRead();
         if (in.empty())
             return -1;
         int c = (unsigned char)in[0];

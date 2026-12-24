@@ -15,6 +15,17 @@ static bool rxOverrun = false; // dropping input until the line is idle
 static uint8_t rxOld = 0;      // unread bytes from before the last change of a hold
 static bool rxStale = false;   // the line in hand has a byte from before it
 
+// Changes whenever a hold (e-stop, watchdog trip, heater fault) begins or ends.
+static const uint32_t HOLD_FAULTS = 0xFFUL << 16;
+static const uint32_t HOLD_TRIP = 1UL << 25;
+static uint32_t holdState()
+{
+    return estopInput.count() | (uint32_t)commandWatchdog.tripCount() << 8 | (uint32_t)heaterFaults << 16 |
+           (uint32_t)estopInput.asserted() << 24 | (commandWatchdog.tripped() ? HOLD_TRIP : 0);
+}
+// As checkStale() last saw it. An I2C clear can change it at any time after.
+static uint32_t lastHold = 0;
+
 static bool starts_with_P(const char *s, PGM_P prefix)
 {
     return strncmp_P(s, prefix, strlen_P(prefix)) == 0;
@@ -59,6 +70,12 @@ static bool refuse_while_held()
     if (heaterFaults != 0)
     {
         Serial.println(F("Ignored: heater fault latched, send FAULTCLEAR first"));
+        return true;
+    }
+    if (holdState() != lastHold)
+    {
+        // An I2C clear ended the hold after this pass looked at it.
+        Serial.println(F("ERR: STALE, send it again"));
         return true;
     }
     return false;
@@ -441,6 +458,7 @@ static void processCommand(char *cmd)
         // nothing else. Mode, setpoint and on-time commands were ignored
         // during the trip, so nothing heats until new ones are sent.
         commandWatchdog.clear();
+        lastHold &= ~HOLD_TRIP; // the lines behind this one count
         Serial.println(F("WDOG trip cleared"));
     }
     else if (strcmp_P(cmd, PSTR("FAULTCLEAR")) == 0)
@@ -449,6 +467,7 @@ static void processCommand(char *cmd)
         // and nothing else. Nothing heats until new setpoints or duties are
         // sent, and a condition that persists latches again.
         heaterFaults = 0;
+        lastHold &= ~HOLD_FAULTS; // as WDCLEAR
         Serial.println(F("Faults cleared"));
     }
     else if (starts_with_P(cmd, PSTR("HELP")) || starts_with_P(cmd, PSTR("?")))
@@ -505,14 +524,6 @@ static void checkOverrun()
         rxOverrun = false;
 }
 
-// Changes whenever a hold (e-stop, watchdog trip, heater fault) begins or ends.
-static uint32_t holdState()
-{
-    return estopInput.count() | (uint32_t)commandWatchdog.tripCount() << 8 | (uint32_t)heaterFaults << 16 |
-           (uint32_t)estopInput.asserted() << 24 | (uint32_t)commandWatchdog.tripped() << 25;
-}
-static uint32_t lastHold = 0;
-
 // A line begun before a hold began or ended must not run after it: it would
 // heat, or clear a latch, without a new command.
 static void checkStale()
@@ -543,27 +554,21 @@ void serialCommands()
             cmdIdx = sizeof(cmdBuf); // it would end the line early
         if (c == '\n')
         {
-            bool stale = rxStale && cmdIdx;
+            bool stale = (rxStale || holdState() != lastHold) && cmdIdx;
             rxStale = false;
             const bool fits = cmdIdx < sizeof(cmdBuf);
             if (fits)
                 cmdBuf[cmdIdx] = '\0';
             cmdIdx = 0;
-            // During a hold only a clear can do harm: whatever could heat is
-            // refused by its own handler, which says why.
+            // What could heat is refused during a hold by its own handler, which
+            // says why.
             const bool held = estopInput.asserted() || commandWatchdog.tripped() || heaterFaults != 0;
-            if (held && fits && !strstr(cmdBuf, "CLEAR"))
+            if (held && fits && (strstr(cmdBuf, "TIME=") || strstr(cmdBuf, "TEMP=") || strstr(cmdBuf, "MODE=")))
                 stale = false;
             if (stale)
                 Serial.println(F("ERR: STALE, send it again"));
             else if (fits)
-            {
-                const uint32_t before = holdState();
                 processCommand(cmdBuf);
-                // A clear sent on this line ends a hold for the lines behind it.
-                if (before == lastHold)
-                    lastHold = holdState();
-            }
             else
                 Serial.println(F("ERR: line too long"));
             // One line per loop() pass: each reply can block on a full

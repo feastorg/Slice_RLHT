@@ -47,8 +47,10 @@ A line over 63 characters is refused, and so is one with a zero byte.
 
 A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
 once it has: it answers `ERR: STALE, send it again`, and does not feed the command
-watchdog. Neither does a `WDCLEAR` or `FAULTCLEAR` begun before the trip or fault.
-Lines sent right behind a `WDCLEAR` or `FAULTCLEAR` do count.
+watchdog. During the hold, a line begun before it answers the same, a clear or a
+setting included; one that could heat is ignored with the reason. Lines sent right
+behind a serial `WDCLEAR` or `FAULTCLEAR` do count. An I2C clear drops the lines
+that came before it.
 
 ## Command watchdog
 

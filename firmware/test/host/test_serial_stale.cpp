@@ -26,12 +26,55 @@ static void press(bool on)
     host_estop_level = on ? LOW : HIGH;
     passes(40); // the release takes 25 ms
 }
+// A watchdog trip or a heater fault, held.
+static void hold(bool fault)
+{
+    if (!fault)
+    {
+        serial("WDOG=100\n");
+        host_now += 200;
+        passes(1);
+        return;
+    }
+    host_tc1_celsius = RLHT_OVERTEMP_C + 5.0f;
+    for (int i = 0; i < RLHT_OVERTEMP_READS; i++)
+    {
+        host_now += THERMO_UPDATE_TIME_MS;
+        loop();
+    }
+    host_tc1_celsius = 25.0f;
+    host_now += THERMO_UPDATE_TIME_MS;
+    passes(2);
+}
+
+// An I2C clear that arrives inside a serial command, or before the nth byte is
+// read.
+static uint8_t clearOp;
+static bool clearInParse = false;
+static int clearOnRead = 0;
+static void clearNow() { host_send(RLHT_TYPE_ID, clearOp, nullptr, 0); }
+extern "C" bool __real__ZN3bsc10parseFloatEPKcffPf(const char *s, float lo, float hi, float *out);
+extern "C" bool __wrap__ZN3bsc10parseFloatEPKcffPf(const char *s, float lo, float hi, float *out)
+{
+    if (clearInParse)
+    {
+        clearInParse = false;
+        clearNow();
+    }
+    return __real__ZN3bsc10parseFloatEPKcffPf(s, lo, hi, out);
+}
+static void beforeRead()
+{
+    if (clearOnRead && --clearOnRead == 0)
+        clearNow();
+}
 static double on1() { return slice.relayHeater1.relayOnTime; }
 
 int main()
 {
     // Without a stop, what arrives in the boot second counts.
     Serial.in = "MODE=1\nR1TIME=9";
+    Serial.onRead = beforeRead;
     setup();
     passes(3);
     host_check("without a stop, input from the boot second counts", slice.mode == OPEN_LOOP);
@@ -100,6 +143,55 @@ int main()
     host_check("a FAULTCLEAR begun before the fault is refused", stale() && heaterFaults != 0);
     serial("FAULTCLEAR\nR1TIME=600\n", 2);
     host_check("a clear and the next line in one go are both taken", heaterFaults == 0 && !stale() && on1() == 600);
+
+    // An I2C clear can land while a line is being handled: here from inside its
+    // parse (bsc::parseFloat is wrapped). Lines that came during the hold do not
+    // count then either, and nor does the line itself.
+    serial("MODE=1\n");
+    for (int fault = 0; fault < 2; fault++)
+        for (int own = 0; own < 3; own++)
+        {
+            hold(fault);
+            clearOp = fault ? BREAD_OP_CLEAR_FAULTS : BREAD_OP_CLEAR_WATCHDOG_TRIP;
+            if (own == 2)
+            {
+                // Right before the line end is read, after the pass looked at the
+                // holds.
+                Serial.in = "R1TIME=900\n";
+                clearOnRead = 11;
+                passes(3);
+            }
+            else
+            {
+                clearInParse = true;
+                serial(own ? "R2KP=1\nR1TIME=900\nR1TIME=800\n" : "R1KP=1\nR1TIME=900\n", 4);
+            }
+            host_check("the I2C clear landed", !commandWatchdog.tripped() && heaterFaults == 0 && !clearInParse && !clearOnRead);
+            host_check("a line from during the hold does not heat after it", on1() == 0 && stale());
+            serial("R1TIME=700\n");
+            host_check("a new one does", on1() == 700);
+            serial("R1TIME=0\n");
+            serial("WDOG=0\n");
+        }
+
+    // The settings that need no clear are refused too when their line is older than
+    // the stop: WDOG= before it and 0 during it would switch the watchdog off.
+    serial("WDOG=5000\n");
+    const uint16_t period = slice.relayHeater1.relayPeriod;
+    for (const char *const *half : (const char *const[][2]){{"WDOG=", "0\n"}, {"R1PERIOD=5", "00\n"}, {"R1KP=", "9\n"}})
+    {
+        serial(half[0]);
+        press(true);
+        serial(half[1]);
+        host_check("a setting begun before a stop is refused during it", stale());
+        serial("WDOG=4000\n");
+        host_check("a whole one is taken during it", commandWatchdog.timeoutMs() == 4000);
+        press(false);
+        serial("WDOG=5000\n");
+        passes(1);
+    }
+    host_check("nothing changed", slice.relayHeater1.relayPeriod == period && slice.relayHeater1.Kp == 1);
+    serial("WDOG=0\n");
 
     // No hold keeps an old target: a clear brings none back, and a command for
     // heater 1 does not restart heater 2.
