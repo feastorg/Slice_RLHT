@@ -549,6 +549,18 @@ void processEStop(bsc::EStop::Event e)
 }
 
 // True on a pass that took a new reading.
+// A MAX6675 frame, as its driver returns it, or NAN if it is no temperature.
+// The driver returns NAN for an open thermocouple and for a data line stuck
+// high (0xFFFF), but 0.00 C for a line stuck low, so for a dead or unpowered
+// converter: a heater would run on that for ever. A thermocouple at 0 C or below
+// reads 0.00 too and cannot be told apart, so it is a fault as well. The
+// converter's range ends at 1023.75 C; more means that the dummy sign bit, always
+// 0, was set.
+static double validReading(float celsius)
+{
+    return celsius > 0.0f && celsius <= 1023.75f ? celsius : NAN;
+}
+
 bool measureThermocouples()
 {
     if (millis() - timing.lastThermoRead >= THERMO_UPDATE_TIME_MS)
@@ -557,8 +569,8 @@ bool measureThermocouples()
         // reads these from the TWI ISR, and an unmasked 4-byte store landing
         // mid-reply reports a mix of the old and new value
         // (feastorg/Slice_RLHT#25).
-        const double t1 = thermocouple1.readCelsius();
-        const double t2 = thermocouple2.readCelsius();
+        const double t1 = validReading(thermocouple1.readCelsius());
+        const double t2 = validReading(thermocouple2.readCelsius());
         noInterrupts();
         slice.temperature1 = t1;
         slice.temperature2 = t2;

@@ -86,12 +86,14 @@ on the thermocouple each heater is set to (`R1TC=`/`R2TC=`):
 | --- | --- | --- |
 | Over-temperature | `RLHT_OVERTEMP_READS` (3) readings in a row above `RLHT_OVERTEMP_C` (525 C), in either mode | `RLHT_FAULT_H1_OVERTEMP` / `_H2_` |
 | No rise | closed loop with a setpoint: the PID output has stayed at or above `RLHT_NO_RISE_OUTPUT_PCT` (90 %) of the period for `RLHT_NO_RISE_MS` (120 s), and the temperature has risen less than `RLHT_NO_RISE_DELTA_C` (2 C) | `RLHT_FAULT_H1_NO_RISE` / `_H2_` |
-| Sensor | closed loop with a setpoint: `RLHT_SENSOR_FAULT_READS` (3) readings in a row of an open thermocouple | `RLHT_FAULT_H1_SENSOR` / `_H2_` |
+| Sensor | closed loop with a setpoint: `RLHT_SENSOR_FAULT_READS` (3) readings in a row of an open thermocouple, or of a dead converter or broken data line, which read 0.00 C or above 1023.75 C. The heater is off from the first one | `RLHT_FAULT_H1_SENSOR` / `_H2_` |
 
 The values in brackets are starting points, not measurements; each is a
 build flag. The no-rise window has to be longer than the slowest healthy
 heat-up from cold at full output. A heater with no setpoint, or in open
-loop, can have its thermocouple unplugged without a fault. Gen1 boards check
+loop, can have its thermocouple unplugged without a fault. A MAX6675 also reads
+0.00 C for a thermocouple at 0 C or below, so a heater that cold does not start in
+closed loop: it latches the sensor fault. Gen1 boards check
 heater 1 only.
 
 `BREAD_OP_GET_FAULTS` reports the latched bits, and GET_STATE sets
