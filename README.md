@@ -7,8 +7,10 @@ RLHT drives one resistive AC heater from a BREAD backplane:
 
 - **Rating:** one channel, 10 A continuous, up to 240 VAC.
 - **Control input:** TC1, a type K thermocouple read by a MAX31855K.
-- **Over-temperature monitor:** TC2, a second MAX31855K on the heater itself,
-  independent of the control loop.
+- **Over-temperature monitor:** TC2, a second MAX31855K on the heater itself. It
+  has its own probe and converter, but shares the Nano, the SPI lines and the
+  3.3 V with TC1, so it is not an independent protection: the external thermal
+  cutoff is.
 - **Bus:** the BREAD slice interface (SI1), I2C to the host, E_STOP, INT and
   SYNC, on an Arduino Nano.
 
@@ -38,8 +40,11 @@ top to bottom.
 | Ref | Label on the board | What it carries |
 | --- | --- | --- |
 | J5 | L IN / L OUT | pin 2 (L IN): mains line in; pin 1 (L OUT): switched line out to the heater. Mains. |
-| J2 | TC1 | control thermocouple, type K: pin 2 T+ (upper, `TC1 +`), pin 1 T− (`1-`) |
-| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 2 T+ (upper, `2+`), pin 1 T− (`TC2 -`) |
+| J2 | TC1 | control thermocouple, type K: pin 2 T+ (upper, `TC1 +`), pin 1 T− (lower, `TC1 -`) |
+| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 2 T+ (upper, `TC2 +`), pin 1 T− (lower, `TC2 -`) |
+
+`TC1 -` and `TC2 +` stand side by side in the gap between the two blocks: `TC1 -`
+belongs to J2 above it, `TC2 +` to J3 below it.
 
 F1 (T12.5A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
 solder jumper beside the bus socket; see [E-stop](#e-stop).
@@ -66,10 +71,11 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 57 parts are placed by JLC, on both sides. These 13 are soldered by
-  hand: the mains parts (F1 with its clips FC1 and FC2, J5, K1, K2, Q4, RV1, U8
-  and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1). Fit RV1
-  upright, clear of its neighbours: its coating is not insulation.
+- Assembly: 58 parts are placed by JLC, on both sides. These 16 are soldered by
+  hand: the mains parts (F1 with its clips FC1 and FC2, C16, J5, K1, K2, Q4, R30,
+  RV1, U8 and U9), the module and connectors (A1, J1, J2, J3), the LED (D1) and the
+  supply fuse (F2). R30 and F2 are on the back. Fit RV1 upright, clear of its
+  neighbours: its coating is not insulation.
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering
   the hand parts; a break-off tab sits partly in front of D1.
 - Tested: the firmware on gen1 and gen2 boards, in the
@@ -117,8 +123,19 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   above about 1 kW;
 - the start-up self-test: with HTR_EN low, SENSE must show no mains pulses
   (pulses mean that K_S is welded or Q3 is shorted). Then raise HTR_EN and wait
-  30 ms (K_S closes at zero current); SENSE must read open; gate the triac for
-  one half-cycle and SENSE must read closed;
+  30 ms (K_S closes at zero current); SENSE must read open, which means a pulse in
+  both half-cycles, two per mains period (100 or 120 per second). One per period
+  means that the pair conducts one way, as with a triac shorted in one direction:
+  the heater gets about half power with no command. That, or SENSE stuck low or
+  high, is a fault. Then gate the triac for one half-cycle and SENSE must read
+  closed;
+- the same count of two pulses per period in every off time of a window, not only
+  at the start;
+- HTR_EN low whenever no heat is wanted (setpoint 0, open duty 0, a fault or a
+  hold), so that K_S is open and RV1, Q4, C16 and R30 are off the mains. Raise it, and
+  run the self-test, before the next heat;
+- a fault when TC1 and TC2 disagree by more than a limit set for the heater, or
+  when one falls while the heater warms;
 - the AVR watchdog, enabled: a reset releases HTR_EN and R13 pulls it low, but
   a hang without a reset holds both relays closed;
 - a sensor fault on an all-zero MAX31855K frame: R3 holds SO low, so a missing
@@ -137,7 +154,7 @@ bypass relay across it:
 
 ```
 L_IN -> F1 (T12.5A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
-                                MOV RV1 across the pair
+                                RV1, and R30 + C16, across the pair
 ```
 
 - **Q4** (ST T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms; ST DS12734 Rev 1
@@ -153,7 +170,13 @@ L_IN -> F1 (T12.5A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> 
 - **K_S** (Omron G2RL-1A-E) is in series with the pair. It opens on E-stop or on
   a fault, whatever the pair is doing.
 - **RV1** (TDK S10K275) clamps surges across the pair at 710 V at 25 A, which
-  is why Q4 and U8 are rated 800 V (DS12734 p2; MOC3083M/D p3).
+  is why Q4 and U8 are rated 800 V (DS12734 p2; MOC3083M/D p3). It has no thermal
+  protection: an aged varistor can pass current through the heater that F1 never
+  sees. The firmware therefore opens K_S whenever no heat is wanted.
+- **R30 and C16** (22 Ω pulse-proof 2512, 22 nF X2) slow the voltage step on Q4 and
+  U8 when K_S closes. With K_S closed they pass 2.0 mA at 240 VAC 60 Hz through a
+  heater that is off, and with the SENSE chain's 1.7 mA about 2.6 mA in all. K_S
+  open stops both. R22 to R24 discharge C16 within 20 ms.
 - **U9** (SFH620A-3X016 AC-input opto) watches the voltage across the pair. It tells
   the firmware whether the pair is open or closed, and whether the heater or
   its thermal cutoff is open.
@@ -185,6 +208,12 @@ relay coils and the opto-triac LED, so:
   Firmware cannot override it.
 - HTR_EN low does the same; the firmware uses it on a fault.
 - Losing 5 V, or a Nano held in reset, does the same: R13 pulls HTR_EN low.
+- 12 V on the 5 V rail ends the same way. If U1's upper switch shorts, L1 carries
+  12 V onto +5V. D8 (SMCJ5.0A) holds the rail at 7.3 V or less (calculated for 20 A)
+  until F2 (1 A, ahead of U1) opens, within about 2 ms at 5 A or more. Then +5V is
+  gone. 7.3 V is above the absolute maximum of U4 (6.5 V) and of the Nano's chip
+  (6.0 V), so replace the Nano, U4, U5 and U7 after this fault. F2 does not feed
+  the relays.
 - An open U4 output does the same: R17 (1 kΩ) holds the node below 0.3 V, with
   or without D2's internal pull-up (20 kΩ or more, through R14).
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
@@ -220,21 +249,38 @@ The cut has one channel. These single faults defeat a part of it:
 | Q6 or U8's output shorted | the triac gate: it is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | C15 shorted or R27 open | the gate limit: a hung D7 can hold the triac on | TRIAC_DRV low; E_STOP or HTR_EN, through K_S |
 | Q4 or RV1 shorted | the pair: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
+| Q4 shorted in one direction | the pair: about half power while K_S is closed | E_STOP; HTR_EN, if the firmware counts SENSE's pulses |
+| C16 shorted | the pair: current through R30 until R30 burns open. SENSE may still read open | E_STOP or HTR_EN, through K_S |
+| U1's upper switch shorted | the 5 V rail: 12 V reaches it until F2 opens | both relays open by themselves when +5V is gone |
 | K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
 
-An open R15, R17, R19 or R29, or a shorted R18, changes nothing that can be seen
-from outside, so measure them when the board is built.
+An open R15, R17, R19, R29, D8, R30 or C16, or a shorted R18, changes nothing that
+can be seen from outside, so measure them when the board is built. With D8 open, a
+short in U1 can take E_STOP and HTR_EN together.
 
-If two of these come together, such as both relays welded by a short circuit,
-only the external thermal cutoff and the supply are left. After F1 blows,
-replace K1, K2 and Q4 before the board is used again.
+One of these with a second one, or with a hidden one, can leave only the
+external thermal cutoff and the supply: both relays welded by a short circuit,
+for example. After F1 blows, replace K1, K2 and Q4 before the board is used
+again.
 
 Other limits:
 
-- When K_S closes at a voltage peak, the voltage across Q4 and U8 steps up at
-  a rate that has not been measured. Q4 withstands 2000 V/µs at 125 °C
-  (DS12734 p2) and U8 600 V/µs (MOC3083M/D p4). That neither fires is an
-  assumption: measure it on the first board.
+- When K_S closes at a voltage peak, the voltage across Q4 and U8 steps up. Q4
+  withstands 2000 V/µs at 125 °C (DS12734 p2) and U8 600 V/µs at least (MOC3083M/D
+  p4). Simulated at the 264 VAC peak with a 24 Ω heater, and R30 and C16 at their
+  worse tolerance:
+
+  | Supply inductance | Without R30 and C16 | With them |
+  | --- | --- | --- |
+  | 5 µH | 7600 V/µs | 1320 V/µs |
+  | 10 µH | 5700 V/µs | 740 V/µs |
+  | 20 µH | 4200 V/µs | 410 V/µs |
+  | 100 µH | 2000 V/µs | 190 V/µs |
+  | 500 µH | 900 V/µs | 100 V/µs |
+
+  So U8 is inside its limit from about 13 µH up, and not on a stiffer supply. The
+  simulation takes 330 pF for Q4 and RV1, which their data sheets do not give, and no
+  contact bounce. Measure it on the first board.
 - K_S is not an isolator: its contact is a micro-disconnection (Omron
   J117-E1-17 p7). Unplug the cord before touching the heater wiring.
 - On a 240 V split-phase supply (two hot wires, as in North America) the
@@ -314,7 +360,8 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   - 1.5 mm between other mains nets (functional; the 4 kV of OVC III asks
     3.0 mm of basic insulation, Table F.2), with two exceptions: 0.94 mm between
     U9's pins 1 and 2, its LEDs, with about 1.2 V across them; and 0.94 mm from
-    U8's unused pin 5 to its pins 4 and 6, so 1.88 mm in total between those two;
+    U8's unused pin 5 to its pins 4 and 6, so 1.88 mm in total between those two.
+    R30 and C16 keep it too: 1.6 mm from their joint to the heater output;
   - 3.0 mm from the live input and the fused live to the heater output, where
     an arc would bypass the relays. It is measured to the copper, the fuse clips
     and caps, and Q4's tab and leads. J5's inner metal and RV1's leads and disc
@@ -341,8 +388,7 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   4.85-5.01 mm centre to centre), on a shared ground pour, and at least 25 mm
   from the relays and the triac (#86). U2, the nearer, is 31.1 mm from the triac's pads
   and 49.4 mm from K2's (pad edge to pad edge; 33.7 and 52.1 mm from its
-  centre). The nearest mains copper to U2 is U9's AC_SNS3 pin at 10.9 mm and
-  the AC_L_OUT sense-tap track at 13.0 mm. The status LED
+  centre). The nearest mains copper to U2 is C16's two pins, at 10.0 mm. The status LED
   (D1) sits 9.0 mm from U3.
 
 Schematic sheets: `nano_bus` (Nano, bus, 5 V supply, level shifters),
