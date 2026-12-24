@@ -191,11 +191,13 @@ relay coils and the opto-triac LED, so:
   shared bus E_STOP line up through R12 and R10 (11 kΩ), so one bridged slice
   can make an open bus line read high on every slice in the loaf.
 
-Two resistors keep the cut working through faults that used to defeat it:
+Two resistors limit what a single fault takes away:
 
-- R18 (220 kΩ) stands between U4 and Q1's gate. If Q1 shorts gate to drain, it
-  holds Q3's gate-source voltage to 0.35 V at 13.2 V, against a threshold of
-  1.7 V or more at 25 °C (AOD4185 Rev 4.2 p2). R19 (1 MΩ) holds Q1 off if R18 opens.
+- R18 (220 kΩ) stands between U4 and Q1's gate. With Q1 shorted, E_STOP no
+  longer opens the relays in hardware; HTR_EN still does. Before this change
+  both were lost. R18 holds Q3's gate-source voltage to 0.35 V at 13.2 V then,
+  against a threshold of 1.7 V or more at 25 °C (AOD4185 Rev 4.2 p2). R19
+  (1 MΩ) holds Q1 off if R18 opens.
 - R29 stands in parallel with R15, so losing one still turns Q3 off.
 
 The added delay is about 40 µs (simulated), against the relay's release time of
@@ -205,21 +207,22 @@ The cut has one channel. These single faults defeat a part of it:
 
 | Fault | What no longer works | What still turns the heater off |
 | --- | --- | --- |
-| Q1 shorted, drain to source or gate to drain | E_STOP | HTR_EN low; the firmware still sees the stop on ESTOP_SNS |
+| Q1 shorted, drain to source or gate to drain, or its gate joint open | E_STOP | HTR_EN low; the firmware still sees the stop on ESTOP_SNS |
 | U4 output stuck high | E_STOP, and ESTOP_SNS reads "run" | HTR_EN low, on a bus command or a heater fault |
 | R11 open | an unwired E_STOP may not read as a stop | E_STOP driven low; HTR_EN low |
-| Q2 shorted | HTR_EN, so also a reset | E_STOP; the firmware through K_B and the triac |
+| R14 open | ESTOP_SNS: the firmware may not see the stop | E_STOP, in hardware; HTR_EN low |
+| Q2 shorted, or its gate joint open | HTR_EN, so also a reset | E_STOP; the firmware through K_B and the triac |
 | Nano hung, or D8 stuck high | HTR_EN | E_STOP; after a hang, the watchdog's reset |
 | R13 open | HTR_EN during a reset | E_STOP; HTR_EN once the firmware runs |
-| Q3 shorted | E_STOP and HTR_EN: K_S stays closed | the firmware through K_B and the triac |
+| Q3 shorted, or its gate joint open | E_STOP and HTR_EN: K_S stays closed | the firmware through K_B and the triac |
 | Q5 shorted or K_B welded | K_B: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | Q6 or U8's output shorted | the triac gate: it is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | C15 shorted or R27 open | the gate limit: a hung D7 can hold the triac on | TRIAC_DRV low; E_STOP or HTR_EN, through K_S |
 | Q4 or RV1 shorted | the pair: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
 
-An open R15, R17, R19 or R29 changes nothing that can be seen from outside, so
-measure them when the board is built.
+An open R15, R17, R19 or R29, or a shorted R18, changes nothing that can be seen
+from outside, so measure them when the board is built.
 
 If two of these come together, such as both relays welded by a short circuit,
 only the external thermal cutoff and the supply are left. After F1 blows,

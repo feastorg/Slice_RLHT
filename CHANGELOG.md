@@ -81,8 +81,10 @@ This project did not use formal release tags through most of its history, so thi
   clips and of Q4 included. The live clip stood 0.60 mm from Q4's tab, where an
   arc bypasses the fuse and both relays. Q4, RV1, J5 and F1 moved, and design
   rules hold the distance. The fuse is a T12.5A, within its clips' 15 A.
-- **G3's E-stop cut survives a shorted Q1 and an open R15**: R18, R19 and R29 are
-  new and R17 is 1 kΩ.
+- **G3's E-stop circuit loses less to one fault**: R18, R19 and R29 are new and
+  R17 is 1 kΩ. With Q1 shorted, E_STOP no longer opens the relays in hardware;
+  HTR_EN still does. Before this change both were lost. An open R15 no longer
+  affects either.
 - **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
   (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
   the firmware already answers with `crumbs_build_version_reply()`, so no

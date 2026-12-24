@@ -16,17 +16,24 @@ Testing procedures for this Slice. Covers manual validation and optional automat
 No G3 board goes on mains until it has passed every step here, in this order. A
 failed step stops the sequence: find the cause, repair, and start again from
 stage 1. Write each board's results up as a [bench record](bench/README.md).
-Someone competent in mains work does stages 4 to 6, never alone.
+
+Someone competent in mains work does the insulation and withstand tests in stage
+2 and all of stages 4 to 6, never alone. Unplug the cord, or switch off the 12 V,
+before fitting or removing any jumper, probe or lead.
+
+Limits marked † are my own choices, not taken from a standard. The person who
+does the test may set stricter ones.
 
 ### 1. What must exist first
 
-- [ ] The G3 firmware is written, passes its host tests and has run on the bench
-      from 12 V (#109). Gen1 and gen2 firmware does not run this board.
+- [ ] The G3 firmware is written and passes its host tests (#109). It first runs
+      on a G3 board, this one in stage 3 or a sister board, with 12 V and nothing
+      on J5. A run on a gen1 or gen2 board does not count.
 - [ ] The mains case, with its cover, cord grips and inner wall.
 - [ ] An external thermal cutoff in series with the heater, shown to trip and
       open the circuit at its rated temperature.
 - [ ] A supply with a two-pole disconnect, a 15 or 16 A branch breaker and an RCD
-      (GFCI) of 30 mA or less.
+      (GFCI) of 30 mA† or less.
 - [ ] The supply's prospective fault current, measured: 500 A or less at the cord,
       or a current-limiting fuse upstream (README, Wiring).
 
@@ -34,7 +41,9 @@ Someone competent in mains work does stages 4 to 6, never alone.
 
 - [ ] The board was made in 2 oz copper: check the order and the maker's report.
 - [ ] No flux, solder balls or wire ends on the mains side or across the
-      isolation barrier, on both faces. Clean and dry the board.
+      isolation barrier, on both faces, and no solder bridge or flux between
+      Q1's gate parts (R18, R19) and the KB_DRV track, which pass 0.33 mm apart.
+      Clean and dry the board.
 - [ ] F1 is the T12.5A, fully seated in both clips. RV1 stands upright. U9 is
       marked as the VDE version.
 - [ ] Live clips to Q4's tab and to the heater-output copper: 3.0 mm or more.
@@ -42,42 +51,59 @@ Someone competent in mains work does stages 4 to 6, never alone.
 - [ ] R15 with R29 reads 5 kΩ, R17 1 kΩ, R18 220 kΩ and R19 1 MΩ, each measured
       before the board is powered and allowing for the parts around it.
 - [ ] JP1 is open.
+- [ ] Wiring, by continuity: line reaches J5 pin 2 (L IN), the heater is on pin 1
+      (L OUT), and neutral runs straight through without being switched.
 - [ ] Earth continuity from the cord's earth pin to the heater sheath and frame:
-      0.1 Ω or less, plus the resistance of the cord.
-- [ ] Insulation resistance, mains (J5) to the bus (J1): 500 V DC, 2 MΩ or more.
+      0.1 Ω† or less, plus the resistance of the cord.
+- [ ] Insulation resistance, mains (J5) to the bus (J1): 500 V DC, 2 MΩ† or more.
+      Discharge the board afterwards.
 - [ ] Withstand, mains to the bus. The voltage comes from the standard the
       finished heater is built to, and stays inside the ratings of K1, K2, U8 and
-      U9.
+      U9. Discharge the board afterwards.
 - [ ] Withstand, L IN to L OUT with both relays open: below the 1000 VAC of the
-      relay's open contact (Omron J117-E1-17 p3).
+      relay's open contact (Omron J117-E1-17 p3). Discharge it afterwards.
 
 ### 3. 12 V only, J5 disconnected from mains
 
-- [ ] K_S and K_B open on E_STOP low, on E_STOP unwired, with the Nano held in
-      reset, and when 5 V is lost.
+- [ ] K_S and K_B open on E_STOP low, on E_STOP unwired, on HTR_EN driven low by
+      the firmware, with the Nano held in reset, and when 5 V is lost.
 - [ ] Hang the firmware on purpose: the watchdog resets the Nano and both relays
       open.
 - [ ] Hold TRIAC_DRV high: the opto-triac LED goes off within 45 ms.
 - [ ] Unplug each thermocouple, and hold SO low: the firmware reports a sensor
       fault and does not heat.
-- [ ] Inject the faults in the README's table that can be made safely at 12 V, one
-      at a time. For each, the part named in the last column still opens its
-      relay:
-      Q1 gate to drain, Q1 gate to drain to source, U4's output lifted, U4's
-      output tied to 5 V, R15 lifted, R18 lifted, Q2 drain to source, Q3 drain to
-      source, Q5 drain to source, C15 shorted.
+- [ ] Inject these faults one at a time, on this board or on a sacrificial one of
+      the same build. Switch off before each change.
+
+| Fault | Expected |
+| --- | --- |
+| Q1 gate to drain; then gate, drain and source together | E_STOP does not open K_S. HTR_EN low opens it |
+| U4 pin 4 lifted | Neither relay closes, whatever E_STOP and D2's pull-up do |
+| U4 pin 4 lifted, then its pad tied to 5 V | E_STOP does not open K_S, and ESTOP_SNS reads "run". HTR_EN low opens it |
+| R15 lifted | No change: E_STOP and HTR_EN both open the relays |
+| R18 lifted | Neither relay closes |
+| Q2 drain to source | HTR_EN does not open K_S. E_STOP opens it |
+| Q3 drain to source | K_S stays closed. The firmware still opens K_B |
+| Q5 drain to source | K_B closes with K_S. E_STOP and HTR_EN open both |
+| C15 shorted | The LED stays on while TRIAC_DRV is high. E_STOP and HTR_EN turn it off |
+
+- [ ] On a board that will go on mains: remove every injected fault, resolder
+      every lifted part, clean and inspect. Then repeat the resistor checks of
+      stage 2 and the first check of this stage. A sacrificial board never goes
+      on mains.
 
 ### 4. First mains, current limited
 
 Case closed. Use an isolating transformer and a series lamp or another limiter
-of 1 A or less, with a lamp as the load. An RCD does not protect behind an
+of 1 A† or less, with a lamp as the load. An RCD does not protect behind an
 isolating transformer. Use differential or isolated probes.
 
+- [ ] Supply polarity: line is on J5 pin 2, and neutral is not switched.
 - [ ] SENSE and the self-test read right with the load on, the load off and the
       TCO open.
 - [ ] Simulate a welded K_S and a shorted pair, one at a time: the self-test
       refuses to heat.
-- [ ] Close K_S at least 100 times at random phase, some at the voltage peak. Q4
+- [ ] Close K_S at least 100† times at random phase, some at the voltage peak. Q4
       must not conduct. Record the rate of voltage rise across Q4 and U8.
 - [ ] E_STOP during heating turns the lamp off.
 
@@ -86,15 +112,22 @@ isolating transformer. Use differential or isolated probes.
 Without the transformer and the limiter: the RCD is in circuit. Case closed.
 
 - [ ] The RCD trips on its test button.
+- [ ] Supply polarity again, now without the transformer.
+- [ ] Repeat the K_S closing test of stage 4 at the full supply, with a load of
+      about 1 A and before any larger one. Q4 must not conduct.
 - [ ] Step the load: about 1 A, 5 A, then 10 A.
-- [ ] E_STOP at 10 A opens the load, ten times. Repeat the welded-contact
+- [ ] E_STOP at 10 A opens the load, ten† times. Repeat the welded-contact
       self-test afterwards.
 - [ ] The external thermal cutoff opens the heater with the firmware commanding
-      full output.
+      full output. The firmware's own limits would stop it first, so run it open
+      loop with both probes off the heater, or with a test build whose TC1 and TC2
+      limits are raised. Stay with it, a hand on the disconnect, and stop if the
+      heater passes the cutoff's rated temperature. Afterwards refit the probes,
+      load the normal build, and check that TC2's limit trips.
 
 ### 6. Thermal soak
 
-- [ ] 10 A until every temperature is steady, and for two hours at least, in the
+- [ ] 10 A until every temperature is steady, and for two hours† at least, in the
       closed case at the highest ambient it will see.
 - [ ] Record F1's clips, K1, K2, Q4, J5, the mains copper and the air in the case.
       Each stays inside its data sheet's limit; K1 and K2 are rated to 85 °C
