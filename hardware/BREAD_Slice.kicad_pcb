@@ -21574,7 +21574,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "hand"
+		(property "LCSC" "C3164649"
 			(at 0 0 90)
 			(layer "B.Fab")
 			(hide yes)

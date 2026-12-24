@@ -71,11 +71,12 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 58 parts are placed by JLC, on both sides. These 16 are soldered by
+- Assembly: 59 parts are placed by JLC, on both sides. These 15 are soldered by
   hand: the mains parts (F1 with its clips FC1 and FC2, C16, J5, K1, K2, Q4, R30,
-  RV1, U8 and U9), the module and connectors (A1, J1, J2, J3), the LED (D1) and the
-  supply fuse (F2). R30 and F2 are on the back. Fit RV1 upright, clear of its
-  neighbours: its coating is not insulation.
+  RV1, U8 and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1). R30
+  is on the back: keep it clear of the case's plastic, because it takes 18 W if C16
+  shorts with a 240 Ω heater. Fit RV1 upright, clear of its neighbours: its coating is
+  not insulation.
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering
   the hand parts; a break-off tab sits partly in front of D1.
 - Tested: the firmware on gen1 and gen2 boards, in the
@@ -131,9 +132,11 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   closed;
 - the same count of two pulses per period in every off time of a window, not only
   at the start;
-- HTR_EN low whenever no heat is wanted (setpoint 0, open duty 0, a fault or a
-  hold), so that K_S is open and RV1, Q4, C16 and R30 are off the mains. Raise it, and
-  run the self-test, before the next heat;
+- HTR_EN low whenever no heat is wanted (setpoint 0, open duty 0 or a hold), so
+  that K_S is open and RV1, Q4, C16 and R30 are off the mains. Turn the pair off
+  first, by its normal turn-off, and only then drop HTR_EN, so that K_S does not break
+  the load. On a fault, drop HTR_EN at once. Raise it, and run the self-test, before the
+  next heat;
 - a fault when TC1 and TC2 disagree by more than a limit set for the heater, or
   when one falls while the heater warms;
 - the AVR watchdog, enabled: a reset releases HTR_EN and R13 pulls it low, but
@@ -172,11 +175,14 @@ L_IN -> F1 (T12.5A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> 
 - **RV1** (TDK S10K275) clamps surges across the pair at 710 V at 25 A, which
   is why Q4 and U8 are rated 800 V (DS12734 p2; MOC3083M/D p3). It has no thermal
   protection: an aged varistor can pass current through the heater that F1 never
-  sees. The firmware therefore opens K_S whenever no heat is wanted.
+  sees. The firmware therefore opens K_S whenever no heat is wanted. RV1 still stays
+  on the mains during the off part of each window while the heater is in use.
 - **R30 and C16** (22 Ω pulse-proof 2512, 22 nF X2) slow the voltage step on Q4 and
   U8 when K_S closes. With K_S closed they pass 2.0 mA at 240 VAC 60 Hz through a
   heater that is off, and with the SENSE chain's 1.7 mA about 2.6 mA in all. K_S
-  open stops both. R22 to R24 discharge C16 within 20 ms.
+  open stops both. R22 to R24 discharge C16 within 20 ms. An X2 capacitor loses
+  capacitance with age, and the voltage step grows as it does: measure C16 at each
+  service, and replace it below 17.6 nF (-20 %).
 - **U9** (SFH620A-3X016 AC-input opto) watches the voltage across the pair. It tells
   the firmware whether the pair is open or closed, and whether the heater or
   its thermal cutoff is open.
@@ -213,7 +219,12 @@ relay coils and the opto-triac LED, so:
   until F2 (1 A, ahead of U1) opens, within about 2 ms at 5 A or more. Then +5V is
   gone. 7.3 V is above the absolute maximum of U4 (6.5 V) and of the Nano's chip
   (6.0 V), so replace the Nano, U4, U5 and U7 after this fault. F2 does not feed
-  the relays.
+  the relays. Two limits:
+  - **This holds only with no USB cable in the Nano.** USB brings +5V back after F2
+    has opened, to a Nano and a U4 that were just above their maximum. **Never heat
+    unattended with USB connected.**
+  - A U1 that is only partly shorted may pass too little for F2, which opens within
+    60 s only at 2 A or more (Bourns SF-1206F). +5V then stays near D8's 6.4 to 7 V.
 - An open U4 output does the same: R17 (1 kΩ) holds the node below 0.3 V, with
   or without D2's internal pull-up (20 kΩ or more, through R14).
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
@@ -251,7 +262,7 @@ The cut has one channel. These single faults defeat a part of it:
 | Q4 or RV1 shorted | the pair: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | Q4 shorted in one direction | the pair: about half power while K_S is closed | E_STOP; HTR_EN, if the firmware counts SENSE's pulses |
 | C16 shorted | the pair: current through R30 until R30 burns open. SENSE may still read open | E_STOP or HTR_EN, through K_S |
-| U1's upper switch shorted | the 5 V rail: 12 V reaches it until F2 opens | both relays open by themselves when +5V is gone |
+| U1's upper switch shorted | the 5 V rail: 12 V reaches it until F2 opens | with no USB cable in the Nano, both relays open by themselves when +5V is gone |
 | K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
 
 An open R15, R17, R19, R29, D8, R30 or C16, or a shorted R18, changes nothing that
@@ -270,7 +281,7 @@ Other limits:
   p4). Simulated at the 264 VAC peak with a 24 Ω heater, and R30 and C16 at their
   worse tolerance:
 
-  | Supply inductance | Without R30 and C16 | With them |
+  | Total loop inductance, heater cable included | Without R30 and C16 | With them |
   | --- | --- | --- |
   | 5 µH | 7600 V/µs | 1320 V/µs |
   | 10 µH | 5700 V/µs | 740 V/µs |
@@ -281,8 +292,13 @@ Other limits:
   So U8 is inside its limit from about 13 µH up, and not on a stiffer supply. The
   simulation takes 330 pF for Q4 and RV1, which their data sheets do not give, and no
   contact bounce. Measure it on the first board.
-- K_S is not an isolator: its contact is a micro-disconnection (Omron
-  J117-E1-17 p7). Unplug the cord before touching the heater wiring.
+- **Heater off is not dead.** With K_S closed, L OUT is live even with the heater
+  disconnected or the TCO open: R30, C16 and the SENSE chain put nearly the full line
+  voltage on it and can drive 2.6 mA at 240 VAC, 3.2 mA at 264 VAC and worst
+  tolerances. A 30 mA RCD does not trip on that. Unplug the cord before touching J5 or
+  the heater wires.
+- K_S is not an isolator either: its contact is a micro-disconnection (Omron
+  J117-E1-17 p7).
 - On a 240 V split-phase supply (two hot wires, as in North America) the
   other hot wire stays connected to the heater with the relays open. The
   supply needs a two-pole disconnect.
@@ -292,6 +308,9 @@ Other limits:
 The board switches L only, as gen2 did. N and PE run from the mains cord to
 the heater cord without passing through the board; the mains case must provide
 that joint and its strain relief.
+
+**Heater off is not dead: L OUT stays live. Unplug the cord before touching J5 or the
+heater wires** (see "Other limits" above).
 
 ```
              mains cord in                      heater cord out

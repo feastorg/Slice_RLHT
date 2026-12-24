@@ -83,10 +83,10 @@ does the test may set stricter ones.
 - [ ] Polarity: a reading that falls when its probe is warmed is wired the wrong way
       round. A reversed TC1 calls for more heat as the heater warms, and a reversed TC2
       never trips.
-- [ ] Short each probe's two wires together at the far end of its cable while the
-      other probe is warm. The MAX31855K reports no fault for this: the reading goes to the
-      temperature of the board. The firmware must raise a fault when TC1 and TC2 disagree,
-      and must not heat.
+- [ ] Short each probe's two wires together while the other probe is warm. Short them
+      at a cool place, away from the heater: the MAX31855K reports no fault, and the
+      reading goes to the temperature of the point where the wires touch. The firmware must
+      raise a fault when TC1 and TC2 disagree, and must not heat.
 - [ ] Inject these faults one at a time, on this board or on a sacrificial one of
       the same build. Switch off before each change.
 
@@ -101,7 +101,7 @@ does the test may set stricter ones.
 | Q3 drain to source | K_S stays closed. The firmware still opens K_B |
 | Q5 drain to source | K_B closes with K_S. E_STOP and HTR_EN open both |
 | C15 shorted | The LED stays on while TRIAC_DRV is high. E_STOP and HTR_EN turn it off |
-| U1 pin 3 to pin 5, on a sacrificial board only | F2 opens and both relays open. Record +5V on a scope: 7.5 V or less |
+| U1 pin 3 to pin 5, on a sacrificial board only, with no USB cable in the Nano | F2 opens and both relays open. Record +5V on a scope: 7.5 V or less |
 
 - [ ] On a board that will go on mains: remove every injected fault, resolder
       every lifted part, clean and inspect. Then repeat the resistor checks of
@@ -127,7 +127,8 @@ isolating transformer. Use differential or isolated probes.
       must not conduct. Record the rate of voltage rise across Q4 and U8. The
       transformer and the limiter slow it, so this does not stand in for the same test in
       stage 5.
-- [ ] With no heat wanted, K_S is open and SENSE shows no pulses.
+- [ ] With no heat wanted, K_S is open and SENSE shows no pulses. A scope shows the pair
+      turning off first and K_S opening after it, with no current to break.
 - [ ] E_STOP during heating turns the lamp off.
 
 ### 5. Full supply
