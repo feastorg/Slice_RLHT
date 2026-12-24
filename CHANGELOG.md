@@ -14,6 +14,9 @@ This project did not use formal release tags through most of its history, so thi
   It needs its own firmware (#109).
 - **Order numbers for every part of G3** (#19). U9 is the SFH620A-3X016, which
   has the VDE approval the -3X006 lacks.
+- **G3: a snubber across the triac** (R30, C16), which slows the voltage step when
+  the safety relay closes, and **a clamp and a fuse for the 5 V rail** (D8, F2), so a
+  shorted regulator ends with both relays open.
 - **`docs/testing.md`, "G3: before mains"**: the steps every G3 board passes
   before it is connected to mains.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
