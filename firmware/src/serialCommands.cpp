@@ -8,7 +8,9 @@
 
 // Static receive buffer — no heap allocation.
 static char cmdBuf[64];
-static uint8_t cmdIdx = 0; // stops at sizeof cmdBuf, which marks a line too long
+static uint8_t cmdIdx = 0;
+static bool cmdTooLong = false; // then cmdBuf has only the end of the line, for an off
+static const uint8_t TAIL = 24; // that much of it: the longest off, with some spaces
 
 static const unsigned long RX_IDLE_MS = 100;
 static const unsigned long RX_LINE_MS = 5000; // a line that stops for longer is dropped
@@ -90,18 +92,37 @@ static void printTempOutOfRange()
     Serial.println(F("C)"));
 }
 
-// The rest of a cut line can stand before the next one: "R1TER1TEMP=0". Such a
-// line is refused, but an R1TEMP=0 or R2TEMP=0 at its end still turns that heater
-// off. No command holds TEMP= but at its start.
-static char *skipCutLine(char *cmd)
+// R1TEMP=0, R2TEMP=0, R1TIME=0, R2TIME=0 and MODE=CLOSED_LOOP, in any case, and
+// nothing behind them: they can only turn a heater off.
+static bool isOff(const char *s)
 {
-    char *last = nullptr;
-    for (char *p = cmd; (p = strstr_P(p, PSTR("TEMP="))) != nullptr; ++p)
-        last = p;
+    if (strncasecmp_P(s, PSTR("MODE="), 5) == 0)
+        return strcasecmp_P(s + 5, PSTR("CLOSED_LOOP")) == 0 || strcmp_P(s + 5, PSTR("0")) == 0;
     float value;
-    if (last && last - cmd > 2 && bsc::parseFloat(last + 5, 0.0f, 0.0f, &value))
-        return last - 2;
-    return cmd;
+    return (*s == 'R' || *s == 'r') && (s[1] == '1' || s[1] == '2') &&
+           (strncasecmp_P(s + 2, PSTR("TEMP="), 5) == 0 || strncasecmp_P(s + 2, PSTR("TIME="), 5) == 0) &&
+           bsc::parseFloat(s + 7, 0.0f, 0.0f, &value);
+}
+
+// The rest of a cut line can stand before the next one: "R1TER1TEMP=0". Such a
+// line is refused, but an off at its end still counts. Returns where it starts,
+// made upper case, or nullptr.
+static char *findOff(char *line)
+{
+    for (; *line; ++line)
+        if (isOff(line))
+        {
+            strupper(line);
+            return line;
+        }
+    return nullptr;
+}
+
+static void trimEnd(char *s)
+{
+    char *end = s + strlen(s);
+    while (end > s && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r'))
+        *--end = '\0';
 }
 
 static void processCommand(char *cmd)
@@ -111,13 +132,12 @@ static void processCommand(char *cmd)
         ++cmd;
     if (*cmd == '\0')
         return;
-    char *end = cmd + strlen(cmd) - 1;
-    while (end > cmd && (*end == ' ' || *end == '\t' || *end == '\r'))
-        *end-- = '\0';
+    trimEnd(cmd);
 
     if (*cmd == '\0')
         return;
-    cmd = skipCutLine(cmd);
+    if (char *off = findOff(cmd))
+        cmd = off;
 
     // A serial operator is a live master too: feed the command watchdog,
     // unless a commands-only lease is set. Only WDCLEAR clears a trip; any
@@ -485,6 +505,7 @@ static void checkOverrun()
             return;
         rxOverrun = true;
         cmdIdx = 0;
+        cmdTooLong = false;
         rxOld = 0;
         rxStale = false;
         heatersOff();
@@ -500,6 +521,16 @@ static void checkOverrun()
         rxOverrun = false;
 }
 
+// Of a line that is too long only an off at its end counts. Leaves that in cmdBuf.
+static bool endsInOff()
+{
+    trimEnd(cmdBuf);
+    char *off = findOff(cmdBuf);
+    if (off)
+        memmove(cmdBuf, off, strlen(off) + 1);
+    return off != nullptr;
+}
+
 // A line begun before a hold began or ended must not run after it: it would
 // heat, or clear a latch, without a new command.
 static void checkStale()
@@ -509,7 +540,7 @@ static void checkStale()
         return;
     lastHold = hold;
     rxOld = Serial.available();
-    rxStale = cmdIdx > 0;
+    rxStale = cmdIdx > 0 || cmdTooLong;
 }
 
 void serialCommands()
@@ -523,9 +554,10 @@ void serialCommands()
     static unsigned long lastByte = 0;
     if (Serial.available())
     {
-        if (cmdIdx && millis() - lastByte >= RX_LINE_MS)
+        if ((cmdIdx || cmdTooLong) && millis() - lastByte >= RX_LINE_MS)
         {
             cmdIdx = 0;
+            cmdTooLong = false;
             rxStale = false;
             Serial.println(F("ERR: line cut, send it again"));
         }
@@ -539,16 +571,20 @@ void serialCommands()
             rxOld--;
             rxStale = true;
         }
-        if (c == '\0')
-            cmdIdx = sizeof(cmdBuf); // it would end the line early
+        if (c == '\0') // it would end the line early
+        {
+            cmdTooLong = true;
+            cmdIdx = 0;
+            continue;
+        }
         if (c == '\n')
         {
-            bool stale = (rxStale || holdState() != lastHold) && cmdIdx;
+            bool stale = (rxStale || holdState() != lastHold) && (cmdIdx || cmdTooLong);
             rxStale = false;
-            const bool fits = cmdIdx < sizeof(cmdBuf);
-            if (fits)
-                cmdBuf[cmdIdx] = '\0';
+            cmdBuf[cmdIdx] = '\0';
+            const bool fits = !cmdTooLong || endsInOff();
             cmdIdx = 0;
+            cmdTooLong = false;
             // What could heat is refused during a hold by its own handler, which
             // says why.
             const bool held = estopInput.asserted() || commandWatchdog.tripped() || heaterFaults != 0;
@@ -565,9 +601,12 @@ void serialCommands()
             // between lines (#39).
             return;
         }
-        else if (cmdIdx < sizeof(cmdBuf))
+        if (cmdIdx == sizeof(cmdBuf) - 1)
         {
-            cmdBuf[cmdIdx++] = c;
+            memmove(cmdBuf, cmdBuf + cmdIdx - TAIL, TAIL);
+            cmdIdx = TAIL;
+            cmdTooLong = true;
         }
+        cmdBuf[cmdIdx++] = c;
     }
 }

@@ -87,9 +87,10 @@ This project did not use formal release tags through most of its history, so thi
   `RLHT_NO_RISE_OUTPUT_PCT` or `RLHT_NO_RISE_MS` should check them again.
 - **Over-temperature is checked on both thermocouples**, also on one that no heater uses
   and on gen1's second one.
-- **A cut serial line is dropped after 5 s**, and an `R1TEMP=0` or `R2TEMP=0` right behind
-  one still turns the heater off. Before, `R1TEMP=300` without its line end ran whenever
-  the next one came, and an `R1TEMP=0` behind half a line was lost.
+- **A cut serial line is dropped after 5 s**, and an `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`,
+  `R2TIME=0` or `MODE=CLOSED_LOOP` right behind one still counts. Before, `R1TEMP=300`
+  without its line end ran whenever the next one came, and an off behind half a line was
+  lost.
 - **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
   (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
   the firmware already answers with `crumbs_build_version_reply()`, so no

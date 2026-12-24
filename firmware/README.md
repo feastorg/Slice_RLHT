@@ -58,8 +58,9 @@ A line over 63 characters is refused, and so is one with a zero byte.
 
 A line that stops for 5 s before its end is dropped, and the next byte answers
 `ERR: line cut, send it again`. When a new line follows a cut one sooner than that, the
-two are one line and are refused, but an `R1TEMP=0` or `R2TEMP=0` at the end of it still
-turns that heater off.
+two are one line and are refused. But an `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`, `R2TIME=0` or
+`MODE=CLOSED_LOOP` at the end of any line, also one that is too long, still counts: it can
+only turn a heater off. These five may be in lower case.
 
 A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
 once it has: it answers `ERR: STALE, send it again`, and does not feed the command

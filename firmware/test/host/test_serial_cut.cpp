@@ -55,12 +55,58 @@ int main()
     type("R2TEMP=200\n");
     type("R1TEMP=20R2TEMP=0\n");
     host_check("R2TEMP=0 behind half a line turns heater 2 off, not 1", sp2() == 0 && sp1() == 200);
+    // Also in open loop, in lower case, on its own, and behind so much that the line
+    // is too long, or a zero byte.
+    for (const std::string &line : {std::string("r1temp=0"), std::string("R1TEr1temp=0"), std::string(70, 'x').substr(0, 40) + "R1TEMP=0",
+                                    std::string("R1TEMP=1\0R1TEMP=0", 17), std::string("R1TEMMODE=OPENMODE=closed_loop")})
+    {
+        type("R1TEMP=200\n", 6000);
+        type(line + "\n");
+        host_check("an off in another form", sp1() == (line.find("closed") == std::string::npos ? 0 : 200));
+    }
+    for (int length = 40; length < 140; length++)
+    {
+        type("R1TEMP=200\n", 6000);
+        for (int i = 0; i < length; i++)
+            type("7");
+        type("R1TEMP=0   \r\n");
+        if (sp1() != 0)
+            host_check("an off behind a line of any length", false);
+    }
+    host_check("an off behind 40 to 139 characters", sp1() == 0);
+    type("MODE=OPEN_LOOP\n", 6000);
+    for (const char *line : {"R1TIR1TIME=0\n", "r1time=0\n", "R1TIME=9R1TIME=0\n", "MODEMODE=CLOSED_LOOP\n", "R1TIMEmode=0\n"})
+    {
+        type("MODE=OPEN_LOOP\n");
+        type("R1TIME=900\n");
+        host_check("open loop heats", slice.relayHeater1.relayOnTime == 900);
+        type(line);
+        type("", 20); // a mode counts from the next pass
+        host_check(line, slice.relayHeater1.relayOnTime == 0);
+    }
+    type("MODE=CLOSED_LOOP\n");
+    type("R1TEMP=200\n");
+    type("R2TEMP=0\n");
     // Nothing else behind half a line is taken.
     for (const char *line : {"R1TER1TEMP=100\n", "R1TEMP=30R1TEMP=1\n", "R1TER1TEMP=0x\n", "R1R3TEMP=0\n", "R1TETEMP=0\n",
-                             "R1TER1TEMP=0R1TEMP=50\n", "R1TER1TIME=0\n", "R1TER1TEMP=\n"})
+                             "R1TER1TEMP=0R1TEMP=50\n", "R1TER3TIME=0\n", "R1TER1TEMP=\n", "R1TEMODE=OPEN_LOOP\n", "R1TEMODE=1\n",
+                             "R1TER1KP=0\n", "R1TEWDOG=0\n"})
     {
         type(line);
-        host_check(line, sp1() == 200 && sp2() == 0);
+        host_check(line, sp1() == 200 && sp2() == 0 && slice.mode == CLOSED_LOOP && slice.relayHeater1.Kp == 1);
     }
+    Serial.out.clear();
+    for (int i = 0; i < 10; i++)
+        type("R1TEMP=1");
+    type("\n");
+    host_check("a line too long is refused", sp1() == 200 && said("ERR: line too long"));
+    // An overrun behind it leaves nothing of it.
+    for (int i = 0; i < 10; i++)
+        type("R1TEMP=1");
+    type(std::string(70, 'x'));
+    type("", 200);
+    type("", 200);
+    type("R1TEMP=50\n");
+    host_check("a line after an overrun behind a line too long", sp1() == 50);
     return host_finish();
 }
