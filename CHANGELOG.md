@@ -8,6 +8,9 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Added
 
+- **A fault for a heater that warms while it is off**, as with a welded relay: 20 C of rise,
+  after a minute with an on-time of 0, above the last setpoint. It sets the
+  over-temperature bit. It cannot open the relay.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
   `RLHT_CAP_PID_PERCENT`, bread-crumbs-contracts 0.16.0). Six u16 gains x100, 0 to
   655.35: kp in % per C, ki in % per (C s), kd in % s per C. They are kept in
@@ -69,6 +72,18 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Changed
 
+- **The no-rise check works at any output from 10 %, with a time per heater** (#88). It
+  needed 90 % output, which the default gains never give, so with a thermocouple off the
+  heater it heated for ever: at 500 C and default gains it now faults after 6 min. The
+  2 min at 90 % also stopped healthy slow heaters. The time now comes from the longest
+  heat-up a heater may take, `RLHT_HEATUP1_H`/`RLHT_HEATUP2_H` (12 h) or serial
+  `R1HEATUP=`/`R2HEATUP=`, and a heater that has warmed up and levels off is no fault.
+  **A probe that is off from the start is found later than before at full output**, after
+  4 to 80 min instead of 2, unless the time is set shorter. One that comes off a heater
+  that has shown it is fast is still found after 2 min. A build that sets
+  `RLHT_NO_RISE_OUTPUT_PCT` or `RLHT_NO_RISE_MS` should check them again.
+- **Over-temperature is checked on both thermocouples**, also on one that no heater uses
+  and on gen1's second one.
 - **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
   (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
   the firmware already answers with `crumbs_build_version_reply()`, so no

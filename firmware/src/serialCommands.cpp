@@ -427,6 +427,26 @@ static void processCommand(char *cmd)
             Serial.println(F("Period range 100-10000ms"));
         }
     }
+    else if (starts_with_P(cmd, PSTR("R1HEATUP=")) || starts_with_P(cmd, PSTR("R2HEATUP=")))
+    {
+        long value;
+        if (bsc::parseLong(after_prefix_P(cmd, PSTR("R1HEATUP=")), 0, 250, &value))
+        {
+            (cmd[1] == '1' ? heatupHours1 : heatupHours2) = (uint8_t)value;
+            Serial.print(cmd[1] == '1' ? F("R1 heat-up: ") : F("R2 heat-up: "));
+            if (value == 0)
+                Serial.println(F("no-rise check off"));
+            else
+            {
+                Serial.print(value);
+                Serial.println(F(" h"));
+            }
+        }
+        else
+        {
+            Serial.println(F("Heat-up 0-250 h"));
+        }
+    }
     else if (starts_with_P(cmd, PSTR("WDOG=")))
     {
         long v;
@@ -484,6 +504,7 @@ static void processCommand(char *cmd)
         Serial.println(F("R2KP/KI/KD=<val> - R2 PID"));
         Serial.println(F("R1PERIOD=<val> - R1 period ms"));
         Serial.println(F("R2PERIOD=<val> - R2 period ms"));
+        Serial.println(F("R1/R2HEATUP=<h> - longest heat-up, no-rise check (0=off)"));
         Serial.println(F("WDOG=<ms> - command watchdog (0=off)"));
         Serial.println(F("WDCLEAR - clear a watchdog trip"));
         Serial.println(F("FAULTCLEAR - clear latched heater faults"));
