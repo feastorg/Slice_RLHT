@@ -51,7 +51,8 @@
 #define RLHT_NO_RISE_DELTA_C 2.0
 #endif
 // Sensor, in closed loop with a setpoint: this many consecutive readings of
-// an open thermocouple (NaN). One reading every THERMO_UPDATE_TIME_MS; the
+// an open thermocouple, or of a converter that sends no temperature: 0.00 C, as
+// from a data line stuck low, or above 1023.75 C. One reading every THERMO_UPDATE_TIME_MS; the
 // first readings after a reset can be NaN.
 #ifndef RLHT_SENSOR_FAULT_READS
 #define RLHT_SENSOR_FAULT_READS 3

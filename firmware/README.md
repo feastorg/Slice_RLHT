@@ -30,6 +30,28 @@ At 115200 baud, one command per line. `HELP` (or `?`) lists them.
 | `WDCLEAR` | Clear a latched watchdog trip |
 | `FAULTCLEAR` | Clear latched heater faults |
 
+Wait for each reply before the next command, otherwise bytes are lost: the
+receive buffer holds 63. When it has been full, the firmware turns both heaters
+off, sets the setpoints and on-times to 0, prints `ERR: OVERRUN, heaters off`,
+and drops everything it receives until the line has been idle for 100 ms. It does
+that because the lost bytes may have been an `R1TEMP=0`, and what is left can join
+up into a setpoint that was never sent. The mode, gains and periods stay, and
+nothing is latched: a new setpoint or on-time heats again, and I2C commands count
+all along.
+
+This also clears setpoints and on-times that came over I2C, and the controller is
+not told: no flag or fault is set, and `GET_STATE` only shows them at 0. A
+controller that must keep a heater on has to read them back and send them again.
+
+A line over 63 characters is refused, and so is one with a zero byte.
+
+A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
+once it has: it answers `ERR: STALE, send it again`, and does not feed the command
+watchdog. During the hold, a line begun before it answers the same, a clear or a
+setting included; one that could heat is ignored with the reason. Lines sent right
+behind a serial `WDCLEAR` or `FAULTCLEAR` do count. An I2C clear drops the lines
+that came before it.
+
 ## Command watchdog
 
 The watchdog boots disarmed unless the build defines
@@ -86,13 +108,18 @@ on the thermocouple each heater is set to (`R1TC=`/`R2TC=`):
 | --- | --- | --- |
 | Over-temperature | `RLHT_OVERTEMP_READS` (3) readings in a row above `RLHT_OVERTEMP_C` (525 C), in either mode | `RLHT_FAULT_H1_OVERTEMP` / `_H2_` |
 | No rise | closed loop with a setpoint: the PID output has stayed at or above `RLHT_NO_RISE_OUTPUT_PCT` (90 %) of the period for `RLHT_NO_RISE_MS` (120 s), and the temperature has risen less than `RLHT_NO_RISE_DELTA_C` (2 C) | `RLHT_FAULT_H1_NO_RISE` / `_H2_` |
-| Sensor | closed loop with a setpoint: `RLHT_SENSOR_FAULT_READS` (3) readings in a row of an open thermocouple | `RLHT_FAULT_H1_SENSOR` / `_H2_` |
+| Sensor | closed loop with a setpoint: `RLHT_SENSOR_FAULT_READS` (3) readings in a row of an open thermocouple, or of a dead converter or broken data line, which read 0.00 C or above 1023.75 C. The heater is off from the first one | `RLHT_FAULT_H1_SENSOR` / `_H2_` |
 
 The values in brackets are starting points, not measurements; each is a
 build flag. The no-rise window has to be longer than the slowest healthy
 heat-up from cold at full output. A heater with no setpoint, or in open
-loop, can have its thermocouple unplugged without a fault. Gen1 boards check
-heater 1 only.
+loop, can have its thermocouple unplugged without a fault. A MAX6675 also reads
+0.00 C for a thermocouple at 0 C or below, so a heater that cold does not start in
+closed loop: it latches the sensor fault. Warm it above 0 C first; open loop can do
+that, but only while someone watches it. Gen1 boards check heater 1 only.
+
+Open loop has no protection from a dead converter: the heater keeps its on-time, and
+the over-temperature check has no reading to act on.
 
 `BREAD_OP_GET_FAULTS` reports the latched bits, and GET_STATE sets
 `RLHT_FLAG_FAULT` while any is latched. While one is latched, `SET_MODE`,
