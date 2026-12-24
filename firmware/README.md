@@ -14,6 +14,19 @@ builds `default_envs`, which is `gen2_nano`, so name the env when
 flashing: `pio run -e <env> -t upload`, for example `-e gen1_nano` for
 a gen1 Nano.
 
+### After flashing, before use
+
+Set the gains, the relay period and, for a slow heater, `R1HEATUP=` first, and use the real
+load. The default gains (Kp 1 ms/C, Ki 0) hold most heaters far below their setpoint, and
+the no-rise check can stop a weak one that stays within 10 C of the room. Then, for each
+heater, with someone beside it and its supply within reach:
+
+1. Pull the thermocouple off the heater while it runs at full output, and leave it in the
+   room. The relay goes off for good after about 2 min (later with hours set, see
+   [No rise](#no-rise)). Switch the supply off by hand if it does not.
+2. A normal heat-up of the real load, from cold to its setpoint, gives no fault.
+3. `R1TEMP=0` turns the heater off, and so does the e-stop.
+
 ## Heater supply
 
 **Gen1 and gen2: 12 to 24 V heater supplies only, never mains.** The copper of the relay
@@ -190,6 +203,7 @@ bioreactor rig: then only an independent cutoff is left.
 | A thermocouple that hangs in air that the heater warms, or half off, below 90 % output or with `R1HEATUP=` set | the heater's own cutoff |
 | A welded relay or shorted driver: the fault is latched, but nothing opens the relay | the heater's own cutoff or its supply; on gen2 also an e-stop contact in the heater supply (`ESTOP1`/`ESTOP2`), if wired |
 | A welded relay while the heater is below its last setpoint, or no hotter than the other one has been since | the same, up to 525 C |
+| A welded relay on a small heater that reaches its final temperature within a minute or two | the heater's own cutoff |
 | A welded relay on a heater that has not been used since the reset, while the other one heats; or with both heaters on one thermocouple | the same |
 | Swapped thermocouples, or both heaters on one | check them when you wire: warm one heater and see which reading rises |
 | A controller that dies | the command watchdog, if armed |
