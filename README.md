@@ -14,14 +14,17 @@ RLHT drives one resistive AC heater from a BREAD backplane:
 
 The other heating and switching slices: HEAT drives DC heaters (12-24 V) with
 MOSFETs, RLAY switches general on/off loads with relays, and the THRM slices
-only read temperatures. Mains is allowed only on RLAY and RLHT.
+only read temperatures. Mains is allowed only on RLAY, RLHT and VCAC, which
+measures AC voltage.
 
 **Board:** S, 70 × 100 mm · **MCU:** Arduino Nano, socketed ·
 **Generation:** G3 · details in [`slice.yaml`](slice.yaml)
 
 **Site:** [schematic, board renders, fab outputs and case](https://feastorg.github.io/hardware/Slice_RLHT/)
 
-**Safety:** switches one heater at up to 240 VAC, 10 A continuous. Build, wire
+**Safety: no board goes on mains until it has passed every step of
+[Before mains](docs/testing.md#g3-before-mains), in order.** No G3 board has.
+The slice switches one heater at up to 240 VAC, 10 A continuous. Build, wire
 and test it only inside the mains case variant, with the cover screwed down and
 the cord unplugged whenever the case is open. Read [Wiring](#wiring),
 [the thermal cutoff](#required-an-external-thermal-cutoff) and
@@ -35,10 +38,10 @@ top to bottom.
 | Ref | Label on the board | What it carries |
 | --- | --- | --- |
 | J5 | L IN / L OUT | pin 2 (L IN): mains line in; pin 1 (L OUT): switched line out to the heater. Mains. |
-| J2 | TC1 | control thermocouple, type K: pin 1 T−, pin 2 T+ |
-| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 1 T−, pin 2 T+ |
+| J2 | TC1 | control thermocouple, type K: pin 2 T+ (upper, `TC1 +`), pin 1 T− (`1-`) |
+| J3 | TC2 | over-temperature thermocouple on the heater, type K: pin 2 T+ (upper, `2+`), pin 1 T− (`TC2 -`) |
 
-F1 (T16A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
+F1 (T12.5A, 5×20 mm, in clips) sits above J5 on the same edge. JP1 (BENCH) is a
 solder jumper beside the bus socket; see [E-stop](#e-stop).
 
 ## Nano pin map
@@ -63,22 +66,26 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
+- Assembly: 57 parts are placed by JLC, on both sides. These 13 are soldered by
+  hand: the mains parts (F1 with its clips FC1 and FC2, J5, K1, K2, Q4, RV1, U8
+  and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1). Fit RV1
+  upright, clear of its neighbours: its coating is not insulation.
+- Assembly: snap the JLC panel's rails off and sand the edge before soldering
+  the hand parts; a break-off tab sits partly in front of D1.
 - Tested: the firmware on gen1 and gen2 boards, in the
-  [bench records](docs/bench/README.md). Nothing on G3.
+  [bench records](docs/bench/README.md). Nothing on G3: it must first pass
+  [Before mains](docs/testing.md#g3-before-mains).
+- Old files: `hardware/outputs.zip` holds Gerbers of an earlier board, dated
+  2024-09-29. Do not order from it: G3's files come from the release build.
 - Known issues: the open issues, among them
-  [#109](https://github.com/feastorg/Slice_RLHT/issues/109) (the G3 firmware
-  profile), [#19](https://github.com/feastorg/Slice_RLHT/issues/19) (pre-fab
-  review), [#86](https://github.com/feastorg/Slice_RLHT/issues/86),
-  [#88](https://github.com/feastorg/Slice_RLHT/issues/88),
-  [#70](https://github.com/feastorg/Slice_RLHT/issues/70),
-  [#52](https://github.com/feastorg/Slice_RLHT/issues/52),
-  [#49](https://github.com/feastorg/Slice_RLHT/issues/49),
-  [#26](https://github.com/feastorg/Slice_RLHT/issues/26),
-  [#22](https://github.com/feastorg/Slice_RLHT/issues/22),
-  [#45](https://github.com/feastorg/Slice_RLHT/issues/45),
-  [#10](https://github.com/feastorg/Slice_RLHT/issues/10) and
-  [#8](https://github.com/feastorg/Slice_RLHT/issues/8); see
-  [all open issues](https://github.com/feastorg/Slice_RLHT/issues).
+  [#109](https://github.com/feastorg/Slice_RLHT/issues/109) and
+  [#22](https://github.com/feastorg/Slice_RLHT/issues/22) (the G3 firmware
+  profile), [#19](https://github.com/feastorg/Slice_RLHT/issues/19) (design
+  sign-off), [#49](https://github.com/feastorg/Slice_RLHT/issues/49) (thermal
+  protection), [#86](https://github.com/feastorg/Slice_RLHT/issues/86) (the
+  cold-junction error, to be measured on G3) and
+  [#88](https://github.com/feastorg/Slice_RLHT/issues/88) (the no-rise check);
+  see [all open issues](https://github.com/feastorg/Slice_RLHT/issues).
 
 ## Use
 
@@ -108,9 +115,14 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   forward;
 - the window period: 1 s or more, default 2 s, with 10 s or more suggested
   above about 1 kW;
-- the start-up self-test: raise HTR_EN and wait 30 ms (K_S closes at zero
-  current); SENSE must read open; gate the triac for one half-cycle and SENSE
-  must read closed;
+- the start-up self-test: with HTR_EN low, SENSE must show no mains pulses
+  (pulses mean that K_S is welded or Q3 is shorted). Then raise HTR_EN and wait
+  30 ms (K_S closes at zero current); SENSE must read open; gate the triac for
+  one half-cycle and SENSE must read closed;
+- the AVR watchdog, enabled: a reset releases HTR_EN and R13 pulls it low, but
+  a hang without a reset holds both relays closed;
+- a sensor fault on an all-zero MAX31855K frame: R3 holds SO low, so a missing
+  or dead converter reads as 0 °C, which calls for full heat;
 - faults: stuck closed (drop HTR_EN, which opens K_S), K_B not closed (SENSE
   open after t0 + 45 ms), and load or TCO open;
 - never refreshing TRIAC_DRV past t0 + 45 ms while K_B should be closed;
@@ -124,7 +136,7 @@ The heater current passes through a series safety relay and then a triac with a
 bypass relay across it:
 
 ```
-L_IN -> F1 (T16A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
+L_IN -> F1 (T12.5A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> heater -> N
                                 MOV RV1 across the pair
 ```
 
@@ -142,9 +154,14 @@ L_IN -> F1 (T16A) -> K_S -> [ Q4 triac  ||  K_B ] -> L_OUT -> external TCO -> he
   a fault, whatever the pair is doing.
 - **RV1** (TDK S10K275) clamps surges across the pair at 710 V at 25 A, which
   is why Q4 and U8 are rated 800 V (DS12734 p2; MOC3083M/D p3).
-- **U9** (SFH620A AC-input opto) watches the voltage across the pair. It tells
+- **U9** (SFH620A-3X016 AC-input opto) watches the voltage across the pair. It tells
   the firmware whether the pair is open or closed, and whether the heater or
   its thermal cutoff is open.
+
+U8 and U9 carry the insulation between mains and the bus, so buy the exact
+parts: MOC3083TVM (0.4 in leads, IEC 60747-5-5; MOC3083M/D p2, p9) and
+SFH620A-3X016 (10.16 mm leads and the VDE option; the -3X006 has no VDE
+approval, Vishay 83675 Rev 2.4 p2).
 
 A hardware limit keeps the triac gate from staying on: the opto-triac LED is
 AC-coupled from the Nano (C15 100 nF into R27 220 kΩ), so Q6 conducts for 15
@@ -167,10 +184,62 @@ relay coils and the opto-triac LED, so:
 - E_STOP low (or unwired) opens K_S and K_B and removes the triac gate drive.
   Firmware cannot override it.
 - HTR_EN low does the same; the firmware uses it on a fault.
+- Losing 5 V, or a Nano held in reset, does the same: R13 pulls HTR_EN low.
+- An open U4 output does the same: R17 (1 kΩ) holds the node below 0.3 V, with
+  or without D2's internal pull-up (20 kΩ or more, through R14).
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
   open in a loaf (the silk beside it reads OPEN IN LOAF): closed, it pulls the
   shared bus E_STOP line up through R12 and R10 (11 kΩ), so one bridged slice
   can make an open bus line read high on every slice in the loaf.
+
+Two resistors limit what a single fault takes away:
+
+- R18 (220 kΩ) stands between U4 and Q1's gate. With Q1 shorted, E_STOP no
+  longer opens the relays in hardware; HTR_EN still does. Before this
+  change, a gate-to-drain short lost both. R18 holds Q3's gate-source voltage to 0.35 V at 13.2 V then,
+  against a threshold of 1.7 V or more at 25 °C (AOD4185 Rev 4.2 p2). R19
+  (1 MΩ) holds Q1 off if R18 opens.
+- R29 stands in parallel with R15, so losing one still turns Q3 off.
+
+The added delay is about 40 µs (simulated), against the relay's release time of
+5 ms.
+
+The cut has one channel. These single faults defeat a part of it:
+
+| Fault | What no longer works | What still turns the heater off |
+| --- | --- | --- |
+| Q1 shorted, drain to source or gate to drain, or its gate joint open | E_STOP | HTR_EN low; the firmware still sees the stop on ESTOP_SNS |
+| U4 output stuck high | E_STOP, and ESTOP_SNS reads "run" | HTR_EN low, on a bus command or a heater fault |
+| R11 open | an unwired E_STOP may not read as a stop | E_STOP driven low; HTR_EN low |
+| R14 open | ESTOP_SNS: the firmware may not see the stop | E_STOP, in hardware; HTR_EN low |
+| Q2 shorted, or its gate joint open | HTR_EN, so also a reset | E_STOP; the firmware through K_B and the triac |
+| Nano hung, or D8 stuck high | HTR_EN | E_STOP; after a hang, the watchdog's reset |
+| R13 open | HTR_EN during a reset | E_STOP; HTR_EN once the firmware runs |
+| Q3 shorted, or its gate joint open | E_STOP and HTR_EN: K_S stays closed | the firmware through K_B and the triac |
+| Q5 shorted or K_B welded | K_B: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
+| Q6 or U8's output shorted | the triac gate: it is on while K_S is closed | E_STOP or HTR_EN, through K_S |
+| C15 shorted or R27 open | the gate limit: a hung D7 can hold the triac on | TRIAC_DRV low; E_STOP or HTR_EN, through K_S |
+| Q4 or RV1 shorted | the pair: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
+| K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
+
+An open R15, R17, R19 or R29, or a shorted R18, changes nothing that can be seen
+from outside, so measure them when the board is built.
+
+If two of these come together, such as both relays welded by a short circuit,
+only the external thermal cutoff and the supply are left. After F1 blows,
+replace K1, K2 and Q4 before the board is used again.
+
+Other limits:
+
+- When K_S closes at a voltage peak, the voltage across Q4 and U8 steps up at
+  a rate that has not been measured. Q4 withstands 2000 V/µs at 125 °C
+  (DS12734 p2) and U8 600 V/µs (MOC3083M/D p4). That neither fires is an
+  assumption: measure it on the first board.
+- K_S is not an isolator: its contact is a micro-disconnection (Omron
+  J117-E1-17 p7). Unplug the cord before touching the heater wiring.
+- On a 240 V split-phase supply (two hot wires, as in North America) the
+  other hot wire stays connected to the heater with the relays open. The
+  supply needs a two-pole disconnect.
 
 ## Wiring
 
@@ -191,11 +260,20 @@ that joint and its strain relief.
 
 - **J5:** Phoenix SPT 2,5/2-H-5,0 push-in terminal, 2.5 mm² wire with
   ferrules: switched L in and L out.
-- **J2, J3:** thermocouple terminals, type K, + and - as marked.
-- **F1:** Schurter 0001.2516, a 5×20 mm ceramic T16A time-lag fuse, 250 VAC, in
-  Keystone 3517 clips (15 A UL; the channel is rated 10 A). It protects the
-  wiring, not the triac: it melts at 1500 A²s (Schurter SPT 5x20, at 160 A) and
-  Q4 is rated 95 A²s, so a short circuit can fail Q4 before F1 opens.
+- **J2, J3:** thermocouple terminals, type K, + and - as marked on the board.
+- **F1:** Schurter 0001.2515, a 5×20 mm ceramic T12.5A time-lag fuse, 250 VAC,
+  in two Keystone 3517 clips (15 A UL; the channel is rated 10 A). Both are in
+  the BOM: F1, and FC1 and FC2. Do not fit a T16A: it is above the clips'
+  rating.
+- **What F1 protects:** the wiring, not the triac. It melts at 563 A²s (Schurter
+  SPT 5x20, at 125 A) and Q4 is rated 95 A²s, so a short circuit can fail Q4
+  first. It carries 18.75 A for at least 30 minutes, so the branch breaker must
+  be 15 or 16 A.
+- **Supply:** F1 breaks 500 A at 250 VAC (same sheet, note 4). The prospective
+  fault current at the cord must be 500 A or less, which at 240 V is a supply
+  loop of 0.48 Ω or more. A breaker's current rating does not limit it. Measure
+  the loop, or put a current-limiting fuse upstream that lets less than 500 A
+  through at the supply's fault current.
 
 ## Required: an external thermal cutoff
 
@@ -215,10 +293,11 @@ thermocouple front ends are a future idea.
 
 ## Mains case
 
-The board ships in a mains case variant: flame-rated material (V-0 PETG or
+**No mains case exists yet. The case on the site is the standard one: never use
+it with mains.** The mains case will have flame-rated material (V-0 PETG or
 PC-FR), a screw-secured cover, cord grips, an internal wall between the mains
-and thermocouple wiring, baffled vents and a "disconnect mains" label. The
-case design is a pending follow-up in bread-mechanical.
+and thermocouple wiring, baffled vents and a "disconnect mains" label. Its
+design is a pending follow-up in bread-mechanical.
 
 ## The board
 
@@ -230,23 +309,38 @@ S format, 70 × 100 mm, two layers of 2 oz copper.
   straddle it.
 - **Mains spacing**, checked by `hardware/BREAD_Slice.kicad_dru`, reading
   IEC 60664-1 at OVC III, PD2, material group III, 250 V (TI SLUP421 Tables
-  F.1, F.2 and F.4):
+  F.1, F.2 and F.4), for altitudes up to 2000 m:
   - 5.6 mm mains to SELV (reinforced);
-  - 1.5 mm between other mains nets (functional);
-  - 5.6 mm from mains copper to the board edge;
+  - 1.5 mm between other mains nets (functional; the 4 kV of OVC III asks
+    3.0 mm of basic insulation, Table F.2), with two exceptions: 0.94 mm between
+    U9's pins 1 and 2, its LEDs, with about 1.2 V across them; and 0.94 mm from
+    U8's unused pin 5 to its pins 4 and 6, so 1.88 mm in total between those two;
+  - 3.0 mm from the live input and the fused live to the heater output, where
+    an arc would bypass the relays. It is measured to the copper, the fuse clips
+    and caps, and Q4's tab and leads. J5's inner metal and RV1's leads and disc
+    are not measured: J5 carries its own rating, and RV1 must stand upright. The
+    fuse clips are 6.4 mm wide (Keystone M75 p52) on 2.7 mm
+    pads, and Q4's tab is the heater output. In DRC, a rule area inside F1's
+    footprint, which moves with F1, and F1's courtyard hold this. The rules match
+    net names and references: after renaming a net, a sheet or a part, check that
+    they still fire;
+  - 5.6 mm from mains copper and the fuse clips to the board edge;
   - 8.1 mm from mains copper to the edge of the mounting hole beside it
     (10.6 mm from its centre).
 - **Mains copper:** 2 oz, poured on both layers and solid-connected to the
-  pads. Every conductor the fuse protects (L_IN, L_FUSED, SW, the triac
-  branch, L_OUT and the MOV feed) carries the fuse rating: IPC-2221 needs
-  4.5 mm on one external layer for 16 A at a 20 °C rise in 2 oz, and the
-  narrowest point of each meets that on one layer. Confirm on the bench. If a
-  board is made in 1 oz, solder a 1.5 mm² tinned bus bar along the load path.
+  pads. The narrowest cross-section of the continuous path is 7.8 mm over the
+  two layers. As one conductor (IPC-2221, external) it rises 2.8 °C at 10 A,
+  4.6 °C at 12.5 A and 8.1 °C at 16 A. The triac's own branch is narrower: a
+  1.0 mm neck on the top beside Q4's pin 1, in parallel with the bottom pour and
+  five 0.6 mm vias. It carries the load for about 85 ms in each window, which at
+  2 s and 10 A is 2.1 A rms. The relays, the fuse and its clips make
+  most of the heat, not the copper. Confirm on the bench. If a board is made in
+  1 oz, solder a 1.5 mm² tinned bus bar along the load path.
 - **Thermocouples:** each MAX31855K runs at 3.3 V behind level shifters, with
   its T pins within 3 mm of the terminal pins (pad edge to pad edge;
   4.85-5.01 mm centre to centre), on a shared ground pour, and at least 25 mm
-  from the relays and the triac (#86). U2, the nearer, is 36.4 mm from the triac's pads
-  and 49.4 mm from K2's (pad edge to pad edge; 38.6 and 52.1 mm from its
+  from the relays and the triac (#86). U2, the nearer, is 31.1 mm from the triac's pads
+  and 49.4 mm from K2's (pad edge to pad edge; 33.7 and 52.1 mm from its
   centre). The nearest mains copper to U2 is U9's AC_SNS3 pin at 10.9 mm and
   the AC_L_OUT sense-tap track at 13.0 mm. The status LED
   (D1) sits 9.0 mm from U3.
@@ -273,18 +367,19 @@ current: about 11 W at 10 A, beyond its unheatsinked rating.
 
 Details and pin maps: `docs/hardware-revisions.md`.
 
+## Provenance
+
+RLHT comes from the BREAD framework: Oberloier, Whisman, Hafting and Pearce,
+*HardwareX* 15, e00467 (2023),
+[doi:10.1016/j.ohx.2023.e00467](https://doi.org/10.1016/j.ohx.2023.e00467),
+with design files on OSF. The gen1 boards in `archive/hw_archive/osf_*` are
+those files, and gen2 in `archive/hw_archive/finn_recent` is Finn Hafting's
+later revision. G3 keeps the slice format, the bus and the purpose; its
+circuit and layout are new.
+
 ## License
 
 GPL-3.0. See `LICENSE`.
-
----
-
-<div align="center">
-  <p>
-    <img src="https://img.shields.io/badge/Developed_by-UWO--FAST-orange" alt="Developed by UWO-FAST">
-    <img src="https://img.shields.io/badge/Powered_by-Open_Source-blue" alt="Powered by Open Source">
-  </p>
-</div>
 
 ---
 

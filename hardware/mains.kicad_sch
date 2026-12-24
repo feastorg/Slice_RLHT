@@ -8,6 +8,104 @@
 		(title "Mains switch: one channel, 10 A, 240 VAC")
 	)
 	(lib_symbols
+		(symbol "Mechanical:Mechanical_Shape"
+			(exclude_from_sim yes)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "S"
+				(at 0 6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Mechanical_Shape"
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Mechanical shape, non-electric, board outlines"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "Mechanical Shape Outline"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "*Shape* *Outline*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Mechanical_Shape_1_1"
+				(polyline
+					(pts
+						(xy 1.27 2.54) (xy -1.27 2.54) (xy -2.54 1.27) (xy -2.54 -1.27) (xy -1.27 -2.54) (xy 1.27 -2.54)
+						(xy 2.54 -1.27) (xy 2.54 1.27) (xy 1.27 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:C"
 			(pin_numbers
 				(hide yes)
@@ -3305,7 +3403,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://omronfs.omron.com/en_US/ecb/products/pdf/en-g2rl.pdf"
 			(at 152.4 104.14 90)
 			(hide yes)
 			(show_name no)
@@ -3329,6 +3427,28 @@
 		)
 		(property "Function" "K_B bypass"
 			(at 152.4 104.14 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "G2RL-1A-E DC12"
+			(at 152.4 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 152.4 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3401,7 +3521,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://omronfs.omron.com/en_US/ecb/products/pdf/en-g2rl.pdf"
 			(at 109.22 104.14 90)
 			(hide yes)
 			(show_name no)
@@ -3425,6 +3545,28 @@
 		)
 		(property "Function" "K_S safety"
 			(at 109.22 104.14 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "G2RL-1A-E DC12"
+			(at 109.22 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 109.22 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3519,6 +3661,28 @@
 				)
 			)
 		)
+		(property "MPN" "BZT52C24-7-F"
+			(at 156.21 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C171749"
+			(at 156.21 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "c7e64fba-ac2a-5010-94e5-08581912e353")
 		)
@@ -3588,6 +3752,28 @@
 			)
 		)
 		(property "Description" ""
+			(at 148.59 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1N4148W-7-F"
+			(at 148.59 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C83528"
 			(at 148.59 119.38 0)
 			(hide yes)
 			(show_name no)
@@ -3677,6 +3863,28 @@
 				)
 			)
 		)
+		(property "MPN" "BZT52C18-7-F"
+			(at 101.6 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C192739"
+			(at 101.6 120.65 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "284f9920-61d8-58af-bb81-a46917506871")
 		)
@@ -3747,6 +3955,28 @@
 		)
 		(property "Description" ""
 			(at 101.6 128.27 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1N4148W-7-F"
+			(at 101.6 128.27 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C83528"
+			(at 101.6 128.27 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3903,6 +4133,28 @@
 			)
 		)
 		(property "Description" ""
+			(at 142.24 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "2N7002"
+			(at 142.24 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C8545"
 			(at 142.24 137.16 0)
 			(hide yes)
 			(show_name no)
@@ -4072,6 +4324,28 @@
 				)
 			)
 		)
+		(property "MPN" "0805W8F1003T5E"
+			(at 132.08 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C149504"
+			(at 132.08 140.97 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "4b08ee6f-6386-5872-a601-534f945d1ba5")
 		)
@@ -4228,6 +4502,28 @@
 				)
 			)
 		)
+		(property "MPN" "MOC3083TVM"
+			(at 205.74 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 205.74 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "668b1cd4-249f-5111-b27a-253804b5201a")
 		)
@@ -4319,6 +4615,28 @@
 				)
 			)
 		)
+		(property "MPN" "0805W8F1001T5E"
+			(at 176.53 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17513"
+			(at 176.53 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "b125ab70-7a4d-5473-9c98-22a4d26b66eb")
 		)
@@ -4398,6 +4716,28 @@
 				)
 			)
 		)
+		(property "MPN" "1N4148W-7-F"
+			(at 205.74 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C83528"
+			(at 205.74 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "5cb513d7-eca3-5d7b-aa98-91762b711d11")
 		)
@@ -4467,6 +4807,28 @@
 			)
 		)
 		(property "Description" ""
+			(at 205.74 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "2N7002-7-F"
+			(at 205.74 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C85049"
 			(at 205.74 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -4636,6 +4998,28 @@
 				)
 			)
 		)
+		(property "MPN" "CC0805KRX7R9BB104"
+			(at 168.91 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C49678"
+			(at 168.91 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "e78b0841-6710-5068-b63b-6c1046f65323")
 		)
@@ -4705,6 +5089,28 @@
 			)
 		)
 		(property "Description" ""
+			(at 177.8 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0805W8F2203T5E"
+			(at 177.8 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17556"
 			(at 177.8 133.35 0)
 			(hide yes)
 			(show_name no)
@@ -4871,6 +5277,28 @@
 				)
 			)
 		)
+		(property "MPN" "1N4148W-7-F"
+			(at 187.96 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C83528"
+			(at 187.96 133.35 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "dc538e5f-1050-55ef-9673-efb81a45469b")
 		)
@@ -4984,7 +5412,7 @@
 				)
 			)
 		)
-		(property "Value" "SFH620A-3X006"
+		(property "Value" "SFH620A-3X016"
 			(at 244.64 105.41 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5018,6 +5446,28 @@
 		)
 		(property "Description" ""
 			(at 231.14 104.14 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "SFH620A-3X016"
+			(at 231.14 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 231.14 104.14 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5189,6 +5639,28 @@
 				)
 			)
 		)
+		(property "MPN" "0805W8F2202T5E"
+			(at 241.3 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17560"
+			(at 241.3 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "2d403ef7-d398-56f6-8101-987013008754")
 		)
@@ -5323,7 +5795,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.st.com/resource/en/datasheet/t1635t-8g.pdf"
 			(at 153.67 71.12 90)
 			(hide yes)
 			(show_name no)
@@ -5336,6 +5808,28 @@
 		)
 		(property "Description" ""
 			(at 153.67 71.12 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "T1635T-8G"
+			(at 153.67 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 153.67 71.12 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5427,6 +5921,28 @@
 				)
 			)
 		)
+		(property "MPN" "1206W4F3300T5E"
+			(at 140.97 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17930"
+			(at 140.97 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "74f74032-9472-5950-90ba-7cccd52b066a")
 		)
@@ -5497,6 +6013,28 @@
 		)
 		(property "Description" ""
 			(at 189.23 88.9 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1206W4F3600T5E"
+			(at 189.23 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C17932"
+			(at 189.23 88.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5585,6 +6123,28 @@
 				)
 			)
 		)
+		(property "MPN" "B72210S0271K101"
+			(at 153.67 86.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 153.67 86.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "6cf66397-65aa-5302-8af1-b5d31135a975")
 		)
@@ -5654,6 +6214,28 @@
 			)
 		)
 		(property "Description" ""
+			(at 233.68 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1206W4F4702T5E"
+			(at 233.68 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25833"
 			(at 233.68 53.34 0)
 			(hide yes)
 			(show_name no)
@@ -5743,6 +6325,28 @@
 				)
 			)
 		)
+		(property "MPN" "1206W4F4702T5E"
+			(at 233.68 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25833"
+			(at 233.68 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "bb695d40-1b15-59c2-aa2c-aaf41b6bfe7e")
 		)
@@ -5822,6 +6426,28 @@
 				)
 			)
 		)
+		(property "MPN" "1206W4F4702T5E"
+			(at 233.68 78.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25833"
+			(at 233.68 78.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "7d59c261-0ef7-5345-b4a0-d32b925f3c26")
 		)
@@ -5832,6 +6458,200 @@
 			(project "BREAD_Slice"
 				(path "/66043bca-a260-4915-9fce-8a51d324c687/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea"
 					(reference "R24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:Mechanical_Shape")
+		(at 66.04 73.66 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim yes)
+		(in_bom yes)
+		(on_board no)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "f4a4ff76-5a14-44b3-a862-75a2b7227314")
+		(property "Reference" "FC1"
+			(at 69.85000000000001 72.39 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Fuse clip 5 mm, 15 A"
+			(at 69.85000000000001 74.92999999999999 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 66.04 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 66.04 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Keystone 3517 fuse clip, 5 mm, for F1"
+			(at 66.04 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "3517"
+			(at 66.04 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 66.04 73.66 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "BREAD_Slice"
+				(path "/66043bca-a260-4915-9fce-8a51d324c687/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea"
+					(reference "FC1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Mechanical:Mechanical_Shape")
+		(at 66.04 64.77 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim yes)
+		(in_bom yes)
+		(on_board no)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "238e60f6-14fc-41a5-93f1-35df9a26c9c6")
+		(property "Reference" "FC2"
+			(at 69.85 63.50 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "Fuse clip 5 mm, 15 A"
+			(at 69.85 66.04 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 66.04 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 66.04 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Keystone 3517 fuse clip, 5 mm, for F1"
+			(at 66.04 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "3517"
+			(at 66.04 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 66.04 64.77 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(instances
+			(project "BREAD_Slice"
+				(path "/66043bca-a260-4915-9fce-8a51d324c687/16e4a1fb-797b-5160-b3b9-ff9f98ef19ea"
+					(reference "FC2")
 					(unit 1)
 				)
 			)
@@ -5858,7 +6678,7 @@
 				)
 			)
 		)
-		(property "Value" "T16A 0001.2516"
+		(property "Value" "T12.5A 250V"
 			(at 76.2 91.44 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5890,8 +6710,30 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "Schurter SPT 5x20 T12.5A 250 VAC fuse, in two Keystone 3517 clips (FC1, FC2)"
 			(at 76.2 88.9 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0001.2515"
+			(at 76.2 88.9 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
+			(at 76.2 88.9 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5959,7 +6801,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.phoenixcontact.com/us/products/1990973"
 			(at 50.8 86.36 0)
 			(hide yes)
 			(show_name no)
@@ -5971,6 +6813,28 @@
 			)
 		)
 		(property "Description" ""
+			(at 50.8 86.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1990973"
+			(at 50.8 86.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "hand"
 			(at 50.8 86.36 0)
 			(hide yes)
 			(show_name no)
@@ -6968,7 +7832,7 @@
 		)
 		(uuid "7e06e8cb-5d78-4d8d-9a36-991037b8c056")
 	)
-	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks in normal operation; K_B carries the load while on.\nOn E-stop or HTR_EN low K_S and K_B open together, with the gate drive removed, and a relay\ncontact breaks the load (G2RL-1A-E: 30,000 ops at 16 A 250 VAC resistive, J117-E1-17 p3).\nRV1 (710 V at 25 A, TDK SIOV 2018-03 p10) clamps across the pair, so Q4 and U8 are\nrated 800 V (Q4 T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms, ST DS12734 Rev 1 p2; MOC3083M/D p3).\nMains copper: 2 oz, >= 4.5 mm (IPC-2221, 16 A, 20 °C rise, 2 oz), one layer or combined.\nF1 (Schurter SPT T16A, 1500 A2s) protects the wiring, not Q4 (95 A2s): a short can fail Q4 first.\n1.5 mm between mains nets, 5.6 mm to SELV (8 mm barrier),\n8.1 mm from the hole edge."
+	(text "L_IN -> F1 -> K_S -> [Q4 triac || K_B] -> L_OUT -> external TCO -> heater -> N.\nQ4 (zero-cross, via U8) makes and breaks in normal operation; K_B carries the load while on.\nOn E-stop or HTR_EN low K_S and K_B open together, with the gate drive removed, and a relay\ncontact breaks the load (G2RL-1A-E: 30,000 ops at 16 A 250 VAC resistive, J117-E1-17 p3).\nRV1 (710 V at 25 A, TDK SIOV 2018-03 p10) clamps across the pair, so Q4 and U8 are\nrated 800 V (Q4 T1635T-8G: 800 V, 16 A, ITSM 120 A at 20 ms, ST DS12734 Rev 1 p2; MOC3083M/D p3).\nMains copper: 2 oz, >= 7.7 mm over both layers (IPC-2221, one conductor: 2.8 K at 10 A, 4.6 K at 12.5 A).\nF1 (Schurter SPT T12.5A, 563 A2s) protects the wiring, not Q4 (95 A2s): a short can fail Q4 first.\n1.5 mm between mains nets, 3.0 mm from L_IN and L_FUSED to L_OUT, clips and tab included, 5.6 mm to SELV (8 mm barrier),\n8.1 mm from the hole edge."
 		(exclude_from_sim no)
 		(at 262.89 38.1 0)
 		(effects
@@ -7001,7 +7865,7 @@
 		)
 		(uuid "d833c0dd-ddc0-4e5e-b960-cd9eb201214d")
 	)
-	(text "8 mm copper-free barrier on the board.\nRelays: coil to contact reinforced,\n8 mm creepage and clearance\n(Omron G2RL J117-E1-17 p7).\nMOC3083 TV: 0.4 in leads,\nexternal clearance >= 10 mm (MOC3083M/D Rev 2 p2).\nSFH620A option 6: >= 8 mm\n(Vishay 83675 Rev 2.4 p4)."
+	(text "8 mm copper-free barrier on the board.\nRelays: coil to contact reinforced,\n8 mm creepage and clearance\n(Omron G2RL J117-E1-17 p7).\nMOC3083 TV: 0.4 in leads,\nexternal clearance >= 10 mm (MOC3083M/D Rev 2 p2).\nSFH620A-3X016 (options 1, VDE, and 6): >= 8 mm\n(Vishay 83675 Rev 2.4 p4)."
 		(exclude_from_sim no)
 		(at 262.89 98.425 0)
 		(effects
