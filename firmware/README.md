@@ -37,7 +37,13 @@ and drops everything it receives until the line has been idle for 100 ms. It doe
 that because the lost bytes may have been an `R1TEMP=0`, and what is left can join
 up into a setpoint that was never sent. The mode, gains and periods stay, and
 nothing is latched: a new setpoint or on-time heats again, and I2C commands count
-all along. A line over 63 characters is refused.
+all along.
+
+This also clears setpoints and on-times that came over I2C, and the controller is
+not told: no flag or fault is set, and `GET_STATE` only shows them at 0. A
+controller that must keep a heater on has to read them back and send them again.
+
+A line over 63 characters is refused.
 
 ## Command watchdog
 
