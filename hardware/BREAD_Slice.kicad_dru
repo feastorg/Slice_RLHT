@@ -75,3 +75,9 @@
 	(constraint silk_clearance)
 	(severity ignore)
 	(condition "A.memberOfFootprint('Connector_PinSocket_2.54mm:PinSocket_1x10_P2.54mm_Horizontal') && B.Layer == 'Edge.Cuts'"))
+
+# The unplated peg holes of the thermocouple terminals J2 and J3: 0.3 mm to any copper,
+# since JLC may drill them up to 0.13 mm over size.
+(rule "terminal peg holes to copper"
+	(constraint hole_clearance (min 0.3mm))
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'NPTH, mechanical' && (A.Reference == 'J2' || A.Reference == 'J3')"))

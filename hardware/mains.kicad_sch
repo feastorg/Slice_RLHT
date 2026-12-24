@@ -6090,7 +6090,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Varistor:RV_Disc_D12mm_W5.1mm_P7.5mm"
+		(property "Footprint" "KMLib_Passives_THT:RV_Disc_D12mm_W5.1mm_P7.5mm_D1.0mm"
 			(at 153.67 86.36 90)
 			(hide yes)
 			(show_name no)
