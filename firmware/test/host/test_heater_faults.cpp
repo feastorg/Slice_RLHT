@@ -270,16 +270,12 @@ int main()
     host_send(RLHT_TYPE_ID, RLHT_OP_SET_PID, pid, 6);
     (void)host_read_ack();
     host_tc1_celsius = 20.0f;
-    readings(26000); // off for over 2 h, so that the 0.25 C above is forgotten
     send_setpoints(4000, 0); // deci-degrees: 400.0 C
     (void)host_read_ack();
     run_seconds((int)(RLHT_NO_RISE_MS / 1000) - 10);
     host_check("at full output, short of RLHT_NO_RISE_MS, nothing latches", faults() == 0 && on1_ms() >= 900);
-    // run_seconds() takes one reading a second, and the time counts readings.
-    run_seconds((int)(RLHT_HEATUP1_H * 3600 * RLHT_NO_RISE_DELTA_C / 380 / 0.3) - (int)(RLHT_NO_RISE_MS / 1000));
-    host_check("nor short of its share of RLHT_HEATUP1_H", faults() == 0);
-    run_seconds(25);
-    host_check("past it with no rise, H1_NO_RISE latches", faults() == RLHT_FAULT_H1_NO_RISE);
+    run_seconds(15);
+    host_check("past RLHT_NO_RISE_MS with no rise, H1_NO_RISE latches", faults() == RLHT_FAULT_H1_NO_RISE);
     clear_and_reset_inputs();
 
     // A heater that warms by more than the delta per window never faults.

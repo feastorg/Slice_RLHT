@@ -37,45 +37,58 @@
 #define RLHT_OVERTEMP_READS 3
 #endif
 // No rise, in closed loop: a probe that has come off the heater, or whose cable
-// is shorted. RLHT_HEATUP1_H and RLHT_HEATUP2_H are the longest time, in hours,
-// that each heater may take at full output to its setpoint. A rise of
-// RLHT_NO_RISE_DELTA_C has its share of that time, by how far it is to the
-// setpoint, and longer at a lower output. The time restarts with each such
-// rise. It is never under RLHT_NO_RISE_MS at full output.
+// is shorted. Temperatures here are averages over about 10 s. Two rules:
 //
-// A heater that has already warmed up by RLHT_WARM_C has shown how fast it is.
-// At 90 % output or more it then gets no longer for a rise than that took, or
-// RLHT_NO_RISE_MS if that is longer. A fault forgets it.
+// 1. At full output: the PID output has stayed at or above
+//    RLHT_NO_RISE_OUTPUT_PCT of the relay period for RLHT_NO_RISE_MS, and the
+//    temperature has risen less than RLHT_NO_RISE_DELTA_C in that time. It stops
+//    a slow heater too, and then the heater's own time has to be set (rule 2).
+// 2. From RLHT_DRIVEN_PCT of the period: RLHT_HEATUP1_H and RLHT_HEATUP2_H are the
+//    longest time, in hours, that each heater may take at full output to its
+//    setpoint. A rise of RLHT_NO_RISE_DELTA_C has its share of that time, by how
+//    far it is to the setpoint, and longer at a lower output. Each such rise
+//    starts the time again. It is never under RLHT_NO_RISE_MS at full output.
+//    A heater that has warmed up may level off, so it is not checked
+//    (firmware/README.md).
 //
-// A heater that has warmed up, RLHT_WARM_C above the lowest reading of its
-// thermocouple, is not checked: it may level off below its setpoint. That lowest
-// reading holds while it heats, and creeps up to the present one, 10 C an hour,
-// while it does not. Nor is one below RLHT_NO_RISE_OUTPUT_PCT of the period.
-// Serial R1HEATUP=<h> changes the hours until the next reset; 0 is no check.
-#ifndef RLHT_HEATUP1_H
-#define RLHT_HEATUP1_H 12
-#endif
-#ifndef RLHT_HEATUP2_H
-#define RLHT_HEATUP2_H 12
-#endif
-#ifndef RLHT_WARM_C
-#define RLHT_WARM_C 10.0
-#endif
+// RLHT_HEATUP_UNSET is both rules, the second one with RLHT_HEATUP_DEFAULT_H.
+// Hours, by build flag or serial R1HEATUP=<h> until the next reset, replace the
+// first rule. 0 is no check.
 #ifndef RLHT_NO_RISE_MS
 #define RLHT_NO_RISE_MS 120000UL
 #endif
 #ifndef RLHT_NO_RISE_OUTPUT_PCT
-#define RLHT_NO_RISE_OUTPUT_PCT 10
+#define RLHT_NO_RISE_OUTPUT_PCT 90
 #endif
 #ifndef RLHT_NO_RISE_DELTA_C
 #define RLHT_NO_RISE_DELTA_C 2.0
 #endif
-// Warming while off, in either mode: a heater whose on-time has been 0 for a
-// minute gets RLHT_OFF_RISE_C warmer than its lowest reading since, above its
-// last setpoint, and warmer than the other heater has been. Its relay is then
-// probably welded, or its driver shorted.
+#define RLHT_HEATUP_UNSET 255
+#ifndef RLHT_HEATUP1_H
+#define RLHT_HEATUP1_H RLHT_HEATUP_UNSET
+#endif
+#ifndef RLHT_HEATUP2_H
+#define RLHT_HEATUP2_H RLHT_HEATUP_UNSET
+#endif
+#ifndef RLHT_HEATUP_DEFAULT_H
+#define RLHT_HEATUP_DEFAULT_H 12
+#endif
+#ifndef RLHT_DRIVEN_PCT
+#define RLHT_DRIVEN_PCT 10
+#endif
+#ifndef RLHT_WARM_C
+#define RLHT_WARM_C 10.0
+#endif
+// Warming while off, in either mode: a heater whose on-time has been 0 for
+// RLHT_OFF_WAIT_MS gets RLHT_OFF_RISE_C warmer than its lowest reading since, above
+// its last setpoint, and warmer than the other heater has been. Its relay is then
+// probably welded, or its driver shorted. The wait is for the heat that a heavy
+// element still holds; three times the rise counts after the first minute.
 #ifndef RLHT_OFF_RISE_C
 #define RLHT_OFF_RISE_C 20.0
+#endif
+#ifndef RLHT_OFF_WAIT_MS
+#define RLHT_OFF_WAIT_MS 300000UL
 #endif
 // Sensor, in closed loop with a setpoint: this many consecutive readings of
 // an open thermocouple, or of a converter that sends no temperature: 0.00 C, as

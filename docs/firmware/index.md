@@ -118,11 +118,12 @@ The heater faults are checked on each thermocouple reading, per heater:
 | Fault | Latches when | Default |
 | --- | --- | --- |
 | over-temperature | whatever the mode or setpoint, that many readings in a row above `RLHT_OVERTEMP_C`, on either thermocouple | 3 readings, 525 °C |
-| warming while off | whatever the mode, the on-time 0 for a minute and then a rise of `RLHT_OFF_RISE_C`, above the last setpoint and the other heater | 20 °C |
-| no rise | closed loop with a setpoint: driven at `RLHT_NO_RISE_OUTPUT_PCT` or more without a rise of `RLHT_NO_RISE_DELTA_C` in its share of the longest heat-up, `RLHT_HEATUP1_H` | 10 %, 2 °C, 12 h |
+| warming while off | whatever the mode, the on-time 0 for `RLHT_OFF_WAIT_MS` and then a rise of `RLHT_OFF_RISE_C`, above the last setpoint and the other heater | 5 min, 20 °C |
+| no rise, full output | closed loop with a setpoint: the PID output at or above `RLHT_NO_RISE_OUTPUT_PCT` of the period for `RLHT_NO_RISE_MS` with less than `RLHT_NO_RISE_DELTA_C` of rise | 90 %, 120 s, 2 °C |
+| no rise, any output | the same without that rise in its share of the longest heat-up, `RLHT_HEATUP_DEFAULT_H`, from `RLHT_DRIVEN_PCT` | 12 h, 10 % |
 | sensor | closed loop with a setpoint: that many open-thermocouple (NaN) readings in a row | 3 readings |
 
 The defaults are starting values, not measured ones. A deployment sets them
-for its equipment with build flags (`firmware/include/config.h`), and the heat-up time also
-with serial `R1HEATUP=`. What the checks do not catch is in
+for its equipment with build flags (`firmware/include/config.h`), and the heat-up time of
+a slow heater, which replaces the 120 s, also with serial `R1HEATUP=`. What the checks do not catch is in
 [`firmware/README.md`](../../firmware/README.md#what-the-firmware-does-not-catch).

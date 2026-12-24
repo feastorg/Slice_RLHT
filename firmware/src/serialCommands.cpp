@@ -125,6 +125,23 @@ static void trimEnd(char *s)
         *--end = '\0';
 }
 
+static void printHeatup(uint8_t heater)
+{
+    const uint8_t hours = heater == 1 ? heatupHours1 : heatupHours2;
+    Serial.print(F("R"));
+    Serial.print(heater);
+    Serial.print(F(" heat-up: "));
+    if (hours == RLHT_HEATUP_UNSET)
+        Serial.println(F("not set, 2 min at full output"));
+    else if (hours == 0)
+        Serial.println(F("no-rise check off"));
+    else
+    {
+        Serial.print(hours);
+        Serial.println(F(" h"));
+    }
+}
+
 static void processCommand(char *cmd)
 {
     // Trim leading/trailing whitespace in-place.
@@ -408,19 +425,19 @@ static void processCommand(char *cmd)
         if (bsc::parseLong(after_prefix_P(cmd, PSTR("R1HEATUP=")), 0, 250, &value))
         {
             (cmd[1] == '1' ? heatupHours1 : heatupHours2) = (uint8_t)value;
-            Serial.print(cmd[1] == '1' ? F("R1 heat-up: ") : F("R2 heat-up: "));
-            if (value == 0)
-                Serial.println(F("no-rise check off"));
-            else
-            {
-                Serial.print(value);
-                Serial.println(F(" h"));
-            }
+            printHeatup(cmd[1] - '0');
         }
         else
         {
             Serial.println(F("Heat-up 0-250 h"));
         }
+    }
+    else if (strcmp_P(cmd, PSTR("HEATUP")) == 0)
+    {
+        printHeatup(1);
+#if (RLHT_RELAY_COUNT >= 2)
+        printHeatup(2);
+#endif
     }
     else if (starts_with_P(cmd, PSTR("WDOG=")))
     {
@@ -479,7 +496,7 @@ static void processCommand(char *cmd)
         Serial.println(F("R2KP/KI/KD=<val> - R2 PID"));
         Serial.println(F("R1PERIOD=<val> - R1 period ms"));
         Serial.println(F("R2PERIOD=<val> - R2 period ms"));
-        Serial.println(F("R1/R2HEATUP=<h> - longest heat-up, no-rise check (0=off)"));
+        Serial.println(F("R1/R2HEATUP=<h> - longest heat-up (0=no check); HEATUP shows"));
         Serial.println(F("WDOG=<ms> - command watchdog (0=off)"));
         Serial.println(F("WDCLEAR - clear a watchdog trip"));
         Serial.println(F("FAULTCLEAR - clear latched heater faults"));

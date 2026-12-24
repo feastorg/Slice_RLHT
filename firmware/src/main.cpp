@@ -642,10 +642,12 @@ uint8_t heatupHours2 = RLHT_HEATUP2_H;
 // Per-thermocouple state, main loop only.
 struct Channel
 {
-    double last = NAN;    // the last valid reading
-    double lowest = NAN;  // two readings in a row; creeps up while not heating
+    double average = NAN; // over about 10 s
+    uint8_t reads = 0;    // that it holds, up to AVERAGE_READS
+    double lowest = NAN;  // of the average; creeps up while not heating
     uint8_t hotReads = 0; // in a row above RLHT_OVERTEMP_C
 };
+static const uint8_t AVERAGE_READS = 10000UL / THERMO_UPDATE_TIME_MS;
 static Channel channel1;
 static Channel channel2;
 
@@ -657,10 +659,13 @@ static bool updateChannel(Channel &c, double temp)
         c.hotReads = 0;
         return false;
     }
-    const double pair = c.last > temp ? c.last : temp;
-    if (!isnan(c.last) && !(c.lowest <= pair))
-        c.lowest = pair;
-    c.last = temp;
+    if (c.reads == 0)
+        c.average = temp;
+    if (c.reads < AVERAGE_READS)
+        c.reads++;
+    c.average += (temp - c.average) / c.reads;
+    if (c.reads == AVERAGE_READS && !(c.lowest <= c.average))
+        c.lowest = c.average;
     if (temp <= RLHT_OVERTEMP_C)
         c.hotReads = 0;
     else if (c.hotReads < RLHT_OVERTEMP_READS)
@@ -668,106 +673,170 @@ static bool updateChannel(Channel &c, double temp)
     return c.hotReads >= RLHT_OVERTEMP_READS;
 }
 
+// A time at full output without a rise.
+struct Window
+{
+    bool open = false;
+    unsigned long start = 0;
+    double temp = 0.0;
+};
+
+// True once RLHT_NO_RISE_MS have passed without a rise of RLHT_NO_RISE_DELTA_C.
+static bool expired(Window &w, double temp)
+{
+    const unsigned long now = millis();
+    if (!w.open || temp - w.temp >= RLHT_NO_RISE_DELTA_C)
+    {
+        w.open = true;
+        w.start = now;
+        w.temp = temp;
+    }
+    return now - w.start >= RLHT_NO_RISE_MS;
+}
+
 // Per-heater state for the other checks, main loop only.
 struct FaultWatch
 {
     uint8_t nanReads = 0;
-    double waited = 0.0; // share of the time allowed for the next rise, 0 to 1
-    double from = NAN;   // the lowest reading since the last rise
-    bool fromCold = false;  // it was cold, and has not warmed up since
-    double warmingMs = 0.0; // at full output, since then
-    double warmUpMs = 0.0;  // what the last warm-up took, 0 if there was none
-    double fullMs = 0.0;    // at 90 % output or more, since the last rise
-    uint8_t offReads = 0;
-    double offLowest = 0.0;    // since a minute off
-    double otherHottest = 0.0; // of the other heater, while this one is off
+    bool wasNan = false;
+    // no rise at full output
+    Window single;  // by single readings
+    Window average; // by the average, which a spike does not start again
+    // no rise in its share of the heat-up
+    double waited = 0.0;       // on-time in ms, times the way to the setpoint in C
+    double from = NAN;         // the lowest since the last rise
+    double hottest = NAN;      // since the setpoint was set or lowered
+    bool falling = true;       // to a lower setpoint: the hottest follows it down
+    double topSetpoint = 0.0;
+    // warming while off
+    bool used = false; // it had a setpoint or an on-time since the start
+    uint16_t offReads = 0;
+    double offLowest = 0.0;
+    double otherHottest = 0.0;
     double lastSetpoint = 0.0;
 };
 static FaultWatch watch1;
 static FaultWatch watch2;
 
-// True once a heater has been driven for the time allowed without a rise of
-// RLHT_NO_RISE_DELTA_C.
-static bool noRise(FaultWatch &w, const Channel &c, double temp, double setpoint, double output, uint16_t period,
-                   uint8_t hours)
+static void forgetHeating(FaultWatch &w)
 {
-    if (isnan(temp))
-        return false; // the sensor check's, and the heater is off
-    const double share = output / period;
-    const bool warm = temp >= c.lowest + RLHT_WARM_C;
-    if (temp < c.lowest + RLHT_NO_RISE_DELTA_C && !w.fromCold)
+    w.single.open = w.average.open = false;
+    w.waited = 0;
+    w.from = NAN;
+    w.hottest = NAN;
+}
+
+// True once a heater has been driven for the time allowed without a rise of
+// RLHT_NO_RISE_DELTA_C (config.h).
+static bool noRise(FaultWatch &w, const Channel &c, double reading, double setpoint, double output, uint16_t period, uint8_t hours)
+{
+    if (hours == 0)
+        return false;
+    const double temp = c.average;
+    const double percent = output * 100 / period;
+    const bool full = percent >= RLHT_NO_RISE_OUTPUT_PCT;
+    const bool set = hours != RLHT_HEATUP_UNSET;
+    if (!set)
+        hours = RLHT_HEATUP_DEFAULT_H;
+
+    // The average is still falling when the heater has just met a cold load.
+    if (temp < w.average.temp)
+        w.average.temp = temp;
+    if (set || !full)
+        w.single.open = w.average.open = false;
+    else if (expired(w.single, reading) || expired(w.average, temp))
+        return true;
+
+    // The hottest so far. After a lower setpoint the heater may fall and settle.
+    if (isnan(w.hottest) || setpoint < w.topSetpoint - 5)
     {
-        w.fromCold = true;
-        w.warmingMs = 0;
+        w.hottest = temp;
+        w.falling = true;
+        w.topSetpoint = setpoint;
     }
-    w.warmingMs += share * THERMO_UPDATE_TIME_MS;
-    if (warm && w.fromCold)
-    {
-        w.warmUpMs = w.warmingMs;
-        w.fromCold = false;
-    }
-    if (hours == 0 || warm || temp >= w.from + RLHT_NO_RISE_DELTA_C)
+    if (setpoint > w.topSetpoint)
+        w.topSetpoint = setpoint;
+    if (temp > w.hottest + 1)
+        w.falling = false;
+    if (w.falling ? temp < w.hottest : temp > w.hottest)
+        w.hottest = temp;
+
+    // A warm heater may level off below its setpoint. A probe that falls off one
+    // loses much of what it had gained, but can still read warmer than the lowest.
+    const double gained = temp - c.lowest;
+    const bool lost = w.hottest - temp > (w.hottest - c.lowest) / 3;
+    const bool warm = !lost && gained >= (set && full ? (setpoint - c.lowest) / 2 : RLHT_WARM_C);
+    if (warm || temp >= w.from + RLHT_NO_RISE_DELTA_C)
     {
         w.waited = 0;
-        w.fullMs = 0;
         w.from = temp;
         return false;
     }
     if (!(w.from <= temp))
         w.from = temp;
-    if (share >= 0.9)
-        w.fullMs += THERMO_UPDATE_TIME_MS;
-    if (w.warmUpMs > 0 && w.fullMs >= RLHT_NO_RISE_MS && w.fullMs >= w.warmUpMs)
-    {
-        w.warmUpMs = 0;
-        return true;
-    }
-    if (share * 100 < RLHT_NO_RISE_OUTPUT_PCT || setpoint <= temp)
+    if (percent < RLHT_DRIVEN_PCT || setpoint <= temp)
         return false;
-    double rate = (setpoint - temp) * (THERMO_UPDATE_TIME_MS / 3600000.0) / (hours * RLHT_NO_RISE_DELTA_C);
-    const double fastest = (double)THERMO_UPDATE_TIME_MS / RLHT_NO_RISE_MS;
-    if (rate > fastest)
-        rate = fastest;
-    w.waited += share * rate;
-    return w.waited >= 1.0;
+    // At full output a rise may take hours * RLHT_NO_RISE_DELTA_C / way. A way over
+    // `most` would make that less than RLHT_NO_RISE_MS.
+    const double most = hours * (3600000.0 * RLHT_NO_RISE_DELTA_C / RLHT_NO_RISE_MS);
+    double way = setpoint - temp;
+    if (way > most)
+        way = most;
+    w.waited += output * way;
+    return w.waited >= most * period * ((double)RLHT_NO_RISE_MS / THERMO_UPDATE_TIME_MS);
 }
 
-// True for a heater that keeps warming a minute after it was switched off. `other`
-// is the other heater's thermocouple, NAN without one of its own.
-static bool warmsWhileOff(FaultWatch &w, double temp, bool off, double other, bool otherHeats)
+// What the other heater tells about this one's heat.
+struct Neighbour
 {
-    const uint8_t minute = 60000UL / THERMO_UPDATE_TIME_MS;
-    if (!off)
+    double temp;     // of its own thermocouple, NAN without one
+    bool inUse;      // it has a setpoint or an on-time
+    bool sharesMine; // both heaters are set to one thermocouple
+};
+
+// True for a heater that keeps warming RLHT_OFF_WAIT_MS after it was switched off.
+static bool warmsWhileOff(FaultWatch &w, const Channel &c, bool off, const Neighbour &other)
+{
+    // The other heater warms the thermocouple: the shared one, or one that this
+    // heater has never used.
+    if (!off || (other.inUse && (other.sharesMine || !w.used)))
     {
         w.offReads = 0;
         return false;
     }
     if (w.offReads == 0)
         w.otherHottest = 0;
-    if (other > w.otherHottest)
-        w.otherHottest = other;
-    else if (otherHeats && isnan(other))
+    if (other.temp > w.otherHottest)
+        w.otherHottest = other.temp;
+    else if (other.inUse && isnan(other.temp))
         w.otherHottest = RLHT_OVERTEMP_C; // no way to tell where the heat comes from
-    if (isnan(temp))
+    if (isnan(c.average))
         return false;
-    if (w.offReads < minute)
-    {
+    const uint16_t minute = 60000UL / THERMO_UPDATE_TIME_MS, wait = RLHT_OFF_WAIT_MS / THERMO_UPDATE_TIME_MS;
+    if (w.offReads < wait)
         w.offReads++;
-        w.offLowest = temp;
-        return false;
-    }
-    if (temp < w.offLowest)
-        w.offLowest = temp;
-    return temp - w.offLowest >= RLHT_OFF_RISE_C && temp > w.lastSetpoint && temp > w.otherHottest + 5;
+    if (w.offReads <= minute || w.offReads == wait - 1 || c.average < w.offLowest)
+        w.offLowest = c.average;
+    // Three times the rise counts after a minute: a small heater is at its hottest
+    // before the wait is over.
+    return c.average - w.offLowest >= (w.offReads < wait ? 3 : 1) * RLHT_OFF_RISE_C && c.average > w.lastSetpoint &&
+           c.average > w.otherHottest + 5;
+}
+
+static void printHeaterError(uint8_t heater, const __FlashStringHelper *what)
+{
+    Serial.print(F("ERR: R"));
+    Serial.print(heater);
+    Serial.println(what);
 }
 
 // The no-rise, sensor and warming fault bits one heater sets this reading.
 // `active` is true in closed loop with a setpoint and no hold, the only state in
 // which it depends on its thermocouple.
-static uint8_t heaterFaultBits(FaultWatch &w, Channel &c, double temp, double setpoint, bool active, double output,
-                               uint16_t period, uint8_t hours, bool off, double other, bool otherHeats,
-                               uint8_t overtempBit, uint8_t noRiseBit, uint8_t sensorBit)
+static uint8_t heaterFaultBits(uint8_t heater, FaultWatch &w, Channel &c, double temp, double setpoint, bool active,
+                               double output, uint16_t period, uint8_t hours, bool off, const Neighbour &other)
 {
+    const uint8_t overtempBit = heater == 1 ? RLHT_FAULT_H1_OVERTEMP : RLHT_FAULT_H2_OVERTEMP;
     uint8_t bits = 0;
 
     if (active && isnan(temp))
@@ -775,37 +844,38 @@ static uint8_t heaterFaultBits(FaultWatch &w, Channel &c, double temp, double se
         if (w.nanReads < RLHT_SENSOR_FAULT_READS)
             w.nanReads++;
         if (w.nanReads >= RLHT_SENSOR_FAULT_READS)
-            bits |= sensorBit;
+            bits |= heater == 1 ? RLHT_FAULT_H1_SENSOR : RLHT_FAULT_H2_SENSOR;
     }
     else
     {
         w.nanReads = 0;
     }
 
-    if (setpoint > 0)
-        w.lastSetpoint = setpoint;
     if (!active || period == 0)
     {
-        w.waited = 0;
-        w.fullMs = 0;
-        w.fromCold = false;
-        w.from = NAN;
+        forgetHeating(w);
         // For a room that gets warmer, or a probe that was in ice water.
-        if (c.lowest < temp)
+        if (c.lowest < c.average)
             c.lowest += 10.0 * THERMO_UPDATE_TIME_MS / 3600000.0;
-        if (heaterFaults)
-            w.warmUpMs = 0;
     }
-    else if (noRise(w, c, temp, setpoint, output, period, hours))
+    // An open reading stopped the output, for this check too short to count.
+    else if (!isnan(temp) && !w.wasNan && noRise(w, c, temp, setpoint, output, period, hours))
     {
-        bits |= noRiseBit;
+        forgetHeating(w);
+        printHeaterError(heater, F(" does not warm: probe off? If slow, set HEATUP"));
+        bits |= heater == 1 ? RLHT_FAULT_H1_NO_RISE : RLHT_FAULT_H2_NO_RISE;
     }
+    w.wasNan = isnan(temp);
 
-    if (warmsWhileOff(w, temp, off, other, otherHeats))
+    if (setpoint > 0)
+        w.lastSetpoint = setpoint;
+    if (setpoint > 0 || !off)
+        w.used = true;
+    if (warmsWhileOff(w, c, off, other))
     {
         w.offReads = 0; // after a clear it has to warm again
         if (!(heaterFaults & overtempBit))
-            Serial.println(F("ERR: a heater warms while off, relay welded?"));
+            printHeaterError(heater, F(" warms while off: relay welded?"));
         bits |= overtempBit;
     }
 
@@ -845,23 +915,21 @@ void checkHeaterFaults()
         bits |= RLHT_FAULT_H1_OVERTEMP;
     if (hot2 && !bits)
         bits |= RLHT_FAULT_H2_OVERTEMP;
-    const bool sameTc = (tc1 == 2) == (tc2 == 2);
-    bits |= heaterFaultBits(watch2, tc2 == 2 ? channel2 : channel1, t2, sp2, closed && sp2 > 0 && !hold, pidOutput2,
-                            slice.relayHeater2.relayPeriod, heatupHours2, !on2, sameTc ? NAN : t1, on1 && !sameTc,
-                            RLHT_FAULT_H2_OVERTEMP, RLHT_FAULT_H2_NO_RISE, RLHT_FAULT_H2_SENSOR);
+    const bool shared = (tc1 == 2) == (tc2 == 2);
+    const Neighbour of2 = {shared ? NAN : t1, on1 || sp1 > 0, shared};
+    const Neighbour of1 = {shared ? NAN : t2, on2 || sp2 > 0, shared};
+    bits |= heaterFaultBits(2, watch2, tc2 == 2 ? channel2 : channel1, t2, sp2, closed && sp2 > 0 && !hold, pidOutput2,
+                            slice.relayHeater2.relayPeriod, heatupHours2, !on2, of2);
 #else
     // Gen1 has no second heater to fault.
-    const bool on2 = false;
-    const bool sameTc = false;
-    const double t2 = NAN;
+    const Neighbour of1 = {NAN, false, false};
     if (hot1 || hot2)
         bits |= RLHT_FAULT_H1_OVERTEMP;
     (void)sp2;
     (void)watch2;
 #endif
-    bits |= heaterFaultBits(watch1, tc1 == 2 ? channel2 : channel1, t1, sp1, closed && sp1 > 0 && !hold, pidOutput1,
-                            slice.relayHeater1.relayPeriod, heatupHours1, !on1, sameTc ? NAN : t2, on2 && !sameTc,
-                            RLHT_FAULT_H1_OVERTEMP, RLHT_FAULT_H1_NO_RISE, RLHT_FAULT_H1_SENSOR);
+    bits |= heaterFaultBits(1, watch1, tc1 == 2 ? channel2 : channel1, t1, sp1, closed && sp1 > 0 && !hold, pidOutput1,
+                            slice.relayHeater1.relayPeriod, heatupHours1, !on1, of1);
 
     if (bits != 0 && (bits & ~heaterFaults) != 0)
         latchFaults(bits);
