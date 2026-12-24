@@ -307,6 +307,23 @@ int main()
             host_check("one off behind a line of any length is one", false);
     }
     host_check("one off behind 36 to 79 characters turns off its heater", sp1() == 200 && sp2() == 0);
+    // A zero byte does not hide one in the part of the line that is gone.
+    for (const std::string &gone : {"OFF" + std::string(70, 'x'), "R1TEMP=0;" + std::string(70, 'x')})
+    {
+        type("R1TEMP=200\n");
+        type("R2TEMP=200\n");
+        Serial.out.clear();
+        typeLong(gone + std::string(1, '\0') + "R2TEMP=0\n");
+        host_check("an off, a long rest, a zero byte and an off", sp1() == 0 && sp2() == 0 && said("Both heaters off"));
+    }
+    // An overrun turns both off, and what was in hand then does not count again.
+    typeLong("OFF" + std::string(70, 'x'));
+    type(std::string(63, 'x'));
+    slice.relayHeater1.setpointTemperature = slice.relayHeater2.setpointTemperature = 200; // as over I2C
+    type("R2TEMP=0\n");
+    host_check("one off behind an overrun turns off its heater", sp1() == 200 && sp2() == 0);
+    type("", 200);
+    type("", 200);
     // With anything behind the last one it is refused, and says so.
     for (const char *bad : {"R1TEMP=0;", "OFF;R1TEMP=300", "R1TEMP=0;R2TEMP=0;", "OFF OFF 1", "R1TEMP=0R2TEMP=0R1KP=5", "R1TEMP=0;R2TEMP= 0"})
     {
