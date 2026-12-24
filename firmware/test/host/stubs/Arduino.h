@@ -45,6 +45,7 @@ typedef const char *PGM_P;
 #define strcasecmp_P strcasecmp
 #define strlen_P strlen
 #define strcmp_P strcmp
+#define strcpy_P strcpy
 
 // main.cpp includes <avr/wdt.h> only on AVR builds; host builds get it here.
 #include <avr/wdt.h>
@@ -90,7 +91,15 @@ class HardwareSerial : public Print
 public:
     std::string in;
     void begin(unsigned long) {}
-    int available() { return (int)in.size(); }
+    // A byte can come right after the firmware asked: onAvailable may add it.
+    void (*onAvailable)() = nullptr;
+    int available()
+    {
+        const int n = (int)in.size();
+        if (onAvailable)
+            onAvailable();
+        return n;
+    }
     void (*onRead)() = nullptr;
     int read()
     {
