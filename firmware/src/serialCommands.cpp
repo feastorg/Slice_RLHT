@@ -8,9 +8,12 @@
 
 // Static receive buffer — no heap allocation.
 static char cmdBuf[64];
-static uint8_t cmdIdx = 0; // stops at sizeof cmdBuf, which marks a line too long
+static uint8_t cmdIdx = 0;
+static bool cmdTooLong = false; // then cmdBuf has only the end of the line, for an off
+static const uint8_t TAIL = 24; // that much of it: the longest off, with some spaces
 
 static const unsigned long RX_IDLE_MS = 100;
+static const unsigned long RX_LINE_MS = 5000; // a line that stops for longer is dropped
 static bool rxOverrun = false; // dropping input until the line is idle
 static uint8_t rxOld = 0;      // unread bytes from before the last change of a hold
 static bool rxStale = false;   // the line in hand has a byte from before it
@@ -89,6 +92,56 @@ static void printTempOutOfRange()
     Serial.println(F("C)"));
 }
 
+// R1TEMP=0, R2TEMP=0, R1TIME=0, R2TIME=0 and MODE=CLOSED_LOOP, in any case, and
+// nothing behind them: they can only turn a heater off.
+static bool isOff(const char *s)
+{
+    if (strncasecmp_P(s, PSTR("MODE="), 5) == 0)
+        return strcasecmp_P(s + 5, PSTR("CLOSED_LOOP")) == 0 || strcmp_P(s + 5, PSTR("0")) == 0;
+    float value;
+    return (*s == 'R' || *s == 'r') && (s[1] == '1' || s[1] == '2') &&
+           (strncasecmp_P(s + 2, PSTR("TEMP="), 5) == 0 || strncasecmp_P(s + 2, PSTR("TIME="), 5) == 0) &&
+           bsc::parseFloat(s + 7, 0.0f, 0.0f, &value);
+}
+
+// The rest of a cut line can stand before the next one: "R1TER1TEMP=0". Such a
+// line is refused, but an off at its end still counts. Returns where it starts,
+// made upper case, or nullptr.
+static char *findOff(char *line)
+{
+    for (; *line; ++line)
+        if (isOff(line))
+        {
+            strupper(line);
+            return line;
+        }
+    return nullptr;
+}
+
+static void trimEnd(char *s)
+{
+    char *end = s + strlen(s);
+    while (end > s && (end[-1] == ' ' || end[-1] == '\t' || end[-1] == '\r'))
+        *--end = '\0';
+}
+
+static void printHeatup(uint8_t heater)
+{
+    const uint8_t hours = heater == 1 ? heatupHours1 : heatupHours2;
+    Serial.print(F("R"));
+    Serial.print(heater);
+    Serial.print(F(" heat-up: "));
+    if (hours == RLHT_HEATUP_UNSET)
+        Serial.println(F("not set, 2 min at full output"));
+    else if (hours == 0)
+        Serial.println(F("no-rise check off"));
+    else
+    {
+        Serial.print(hours);
+        Serial.println(F(" h"));
+    }
+}
+
 static void processCommand(char *cmd)
 {
     // Trim leading/trailing whitespace in-place.
@@ -96,12 +149,12 @@ static void processCommand(char *cmd)
         ++cmd;
     if (*cmd == '\0')
         return;
-    char *end = cmd + strlen(cmd) - 1;
-    while (end > cmd && (*end == ' ' || *end == '\t' || *end == '\r'))
-        *end-- = '\0';
+    trimEnd(cmd);
 
     if (*cmd == '\0')
         return;
+    if (char *off = findOff(cmd))
+        cmd = off;
 
     // A serial operator is a live master too: feed the command watchdog,
     // unless a commands-only lease is set. Only WDCLEAR clears a trip; any
@@ -306,88 +359,27 @@ static void processCommand(char *cmd)
             Serial.println(F("TC select 1 or 2"));
         }
     }
-    else if (starts_with_P(cmd, PSTR("R1KP=")))
+    else if (cmd[0] == 'R' && (cmd[1] == '1' || cmd[1] == '2') && cmd[2] == 'K' && strchr("PID", cmd[3]) &&
+             cmd[3] && cmd[4] == '=')
     {
+        RelayHeater &h = cmd[1] == '1' ? slice.relayHeater1 : slice.relayHeater2;
+        const char gain = cmd[3] + ('a' - 'A');
         float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KP=")), 0.0f, 65.535f, &value))
+        if (bsc::parseFloat(cmd + 5, 0.0f, 65.535f, &value))
         {
-            storeMasked(slice.relayHeater1.Kp, value);
-            Serial.print(F("R1 Kp: "));
+            storeMasked(gain == 'p' ? h.Kp : gain == 'i' ? h.Ki : h.Kd, value);
+            Serial.print('R');
+            Serial.print(cmd[1]);
+            Serial.print(F(" K"));
+            Serial.print(gain);
+            Serial.print(F(": "));
             Serial.println(value);
         }
         else
         {
-            Serial.println(F("Kp must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R1KI=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KI=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater1.Ki, value);
-            Serial.print(F("R1 Ki: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Ki must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R1KD=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R1KD=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater1.Kd, value);
-            Serial.print(F("R1 Kd: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Kd must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R2KP=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KP=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater2.Kp, value);
-            Serial.print(F("R2 Kp: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Kp must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R2KI=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KI=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater2.Ki, value);
-            Serial.print(F("R2 Ki: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Ki must be 0 to 65.535"));
-        }
-    }
-    else if (starts_with_P(cmd, PSTR("R2KD=")))
-    {
-        float value;
-        if (bsc::parseFloat(after_prefix_P(cmd, PSTR("R2KD=")), 0.0f, 65.535f, &value))
-        {
-            storeMasked(slice.relayHeater2.Kd, value);
-            Serial.print(F("R2 Kd: "));
-            Serial.println(value);
-        }
-        else
-        {
-            Serial.println(F("Kd must be 0 to 65.535"));
+            Serial.print('K');
+            Serial.print(gain);
+            Serial.println(F(" must be 0 to 65.535"));
         }
     }
     else if (starts_with_P(cmd, PSTR("R1PERIOD=")))
@@ -426,6 +418,26 @@ static void processCommand(char *cmd)
         {
             Serial.println(F("Period range 100-10000ms"));
         }
+    }
+    else if (starts_with_P(cmd, PSTR("R1HEATUP=")) || starts_with_P(cmd, PSTR("R2HEATUP=")))
+    {
+        long value;
+        if (bsc::parseLong(after_prefix_P(cmd, PSTR("R1HEATUP=")), 0, 250, &value))
+        {
+            (cmd[1] == '1' ? heatupHours1 : heatupHours2) = (uint8_t)value;
+            printHeatup(cmd[1] - '0');
+        }
+        else
+        {
+            Serial.println(F("Heat-up 0-250 h"));
+        }
+    }
+    else if (strcmp_P(cmd, PSTR("HEATUP")) == 0)
+    {
+        printHeatup(1);
+#if (RLHT_RELAY_COUNT >= 2)
+        printHeatup(2);
+#endif
     }
     else if (starts_with_P(cmd, PSTR("WDOG=")))
     {
@@ -484,6 +496,7 @@ static void processCommand(char *cmd)
         Serial.println(F("R2KP/KI/KD=<val> - R2 PID"));
         Serial.println(F("R1PERIOD=<val> - R1 period ms"));
         Serial.println(F("R2PERIOD=<val> - R2 period ms"));
+        Serial.println(F("R1/R2HEATUP=<h> - longest heat-up (0=no check); HEATUP shows"));
         Serial.println(F("WDOG=<ms> - command watchdog (0=off)"));
         Serial.println(F("WDCLEAR - clear a watchdog trip"));
         Serial.println(F("FAULTCLEAR - clear latched heater faults"));
@@ -509,7 +522,7 @@ static void checkOverrun()
             return;
         rxOverrun = true;
         cmdIdx = 0;
-        rxOld = 0;
+        cmdTooLong = false;
         rxStale = false;
         heatersOff();
         Serial.println(F("ERR: OVERRUN, heaters off"));
@@ -521,7 +534,20 @@ static void checkOverrun()
         lastRx = millis();
     }
     if (millis() - lastRx >= RX_IDLE_MS)
+    {
         rxOverrun = false;
+        rxOld = 0; // those were dropped with the rest
+    }
+}
+
+// Of a line that is too long only an off at its end counts. Leaves that in cmdBuf.
+static bool endsInOff()
+{
+    trimEnd(cmdBuf);
+    char *off = findOff(cmdBuf);
+    if (off)
+        memmove(cmdBuf, off, strlen(off) + 1);
+    return off != nullptr;
 }
 
 // A line begun before a hold began or ended must not run after it: it would
@@ -533,7 +559,7 @@ static void checkStale()
         return;
     lastHold = hold;
     rxOld = Serial.available();
-    rxStale = cmdIdx > 0;
+    rxStale = cmdIdx > 0 || cmdTooLong;
 }
 
 void serialCommands()
@@ -542,6 +568,20 @@ void serialCommands()
     checkOverrun();
     if (rxOverrun)
         return;
+    // Half a line would wait for ever: its rest, or just a line end, would run it
+    // hours later.
+    static unsigned long lastByte = 0;
+    if (Serial.available())
+    {
+        if ((cmdIdx || cmdTooLong) && millis() - lastByte >= RX_LINE_MS)
+        {
+            cmdIdx = 0;
+            cmdTooLong = false;
+            rxStale = false;
+            Serial.println(F("ERR: line cut, send it again"));
+        }
+        lastByte = millis();
+    }
     while (Serial.available())
     {
         char c = (char)Serial.read();
@@ -550,16 +590,20 @@ void serialCommands()
             rxOld--;
             rxStale = true;
         }
-        if (c == '\0')
-            cmdIdx = sizeof(cmdBuf); // it would end the line early
+        if (c == '\0') // it would end the line early
+        {
+            cmdTooLong = true;
+            cmdIdx = 0;
+            continue;
+        }
         if (c == '\n')
         {
-            bool stale = (rxStale || holdState() != lastHold) && cmdIdx;
+            bool stale = (rxStale || holdState() != lastHold) && (cmdIdx || cmdTooLong);
             rxStale = false;
-            const bool fits = cmdIdx < sizeof(cmdBuf);
-            if (fits)
-                cmdBuf[cmdIdx] = '\0';
+            cmdBuf[cmdIdx] = '\0';
+            const bool fits = !cmdTooLong || endsInOff();
             cmdIdx = 0;
+            cmdTooLong = false;
             // What could heat is refused during a hold by its own handler, which
             // says why.
             const bool held = estopInput.asserted() || commandWatchdog.tripped() || heaterFaults != 0;
@@ -576,9 +620,12 @@ void serialCommands()
             // between lines (#39).
             return;
         }
-        else if (cmdIdx < sizeof(cmdBuf))
+        if (cmdIdx == sizeof(cmdBuf) - 1)
         {
-            cmdBuf[cmdIdx++] = c;
+            memmove(cmdBuf, cmdBuf + cmdIdx - TAIL, TAIL);
+            cmdIdx = TAIL;
+            cmdTooLong = true;
         }
+        cmdBuf[cmdIdx++] = c;
     }
 }

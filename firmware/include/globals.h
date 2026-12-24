@@ -81,6 +81,11 @@ extern bsc::EStop estopInput;
 // off and refuses mode, setpoint and duty commands.
 extern volatile uint8_t heaterFaults;
 
+// Hours a heater may take to its setpoint, 0 or RLHT_HEATUP_UNSET (config.h). Main
+// loop only.
+extern uint8_t heatupHours1;
+extern uint8_t heatupHours2;
+
 void setupSlice();
 void setupRLHT();
 void updateStatusLed();

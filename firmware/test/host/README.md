@@ -42,6 +42,9 @@ the board. `make` exits non-zero if any check fails.
 | `test_serial_burst.cpp` | A burst of serial lines is answered one line per `loop()` pass, so an e-stop pressed mid-burst is asserted before the next line and the lines after it are refused (#39) |
 | `test_serial_overrun.cpp` | A full receive buffer (63 bytes) turns both heaters off and prints `ERR: OVERRUN`; the line in hand and everything until the line has been idle for 100 ms are dropped, while an I2C SET still applies; a line over 63 characters is refused, not cut |
 | `test_serial_stale.cpp` | A serial line begun before a hold (e-stop, watchdog trip, heater fault), or during one that I2C or a release ended, is refused, read or still in the receive buffer: it neither heats nor clears a latch. Lines sent together with the serial command that ends the hold count |
+| `test_serial_cut.cpp` | Half a serial line is dropped after 5 s without a byte, so a late line end or its rest runs nothing, while a line typed slowly counts; an `R1TEMP=0`, `R1TIME=0` or `MODE=CLOSED_LOOP` right behind half a line, in lower case or behind too long a line still turns the heater off, and nothing else does anything |
+| `test_detached_probe.cpp` | A simulated heater around the firmware. Its probe off from the start or in use latches no rise, at full output and at the default gains, with noise and spikes, in warm air, and after a cold fill; heaters that are slow, weak, far below their setpoint, cooled by a load or switched off and on do not, the slow ones with their hours set (#88); `R1HEATUP=` and `HEATUP`; a heater that warms while off latches over-temperature, one with a heavy element or warmed by the other does not; a hot thermocouple that no heater uses latches it too |
+| `test_unused_heater.cpp` | Heater 1 warms the thermocouple of heater 2, which has not been used since the start, or both are on it: no fault; with heater 1 off, heater 2 is checked |
 | `test_serial_numbers.cpp` | Serial numbers are parsed strictly: each row of #51 (trailing junk, empty, NaN, inf, out of range) is refused with no change, and in-range values still apply (#51) |
 | `test_serial_races.cpp` | A `SET_MODE` frame landing while `R1TEMP=`/`R1TIME=` (and heater 2's) parse their number: nothing is stored in the wrong mode; and a `SET_WATCHDOG` just before `WDOG=` arms leaves one whole lease. Built with `-Wl,--wrap` on `bsc::parseFloat` and `CommandWatchdog::arm`; a frame arriving with interrupts masked is held until `interrupts()` (#105) |
 | `test_setpoint_limits.cpp` | SET_SETPOINTS is refused `WRONG_MODE` in open loop and `UNDEFINED_VALUE` above `RLHT_SETPOINT_MAX_C`, storing neither setpoint; the ceiling and negative values apply; one refused in open loop heats nothing after the switch back; GET_CAPS sets `RLHT_CAP_SETPOINT_LIMITS` (#47) |
@@ -69,5 +72,5 @@ the board. `make` exits non-zero if any check fails.
   cold boot runs as its own process: see the `test` target in the Makefile.
 - Add the file to `SINGLE` in the Makefile and a row to the table above.
 
-Not covered here: the PID control itself, the thermocouple timing, and
+Not covered here: how well the PID controls a real heater, the thermocouple timing, and
 anything that needs the board.

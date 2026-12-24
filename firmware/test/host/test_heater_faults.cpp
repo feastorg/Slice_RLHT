@@ -1,6 +1,6 @@
 // Heater faults latch and hold both heaters off until a clear (#48,
 // RLHT_CAP_FAULTS): an open thermocouple in closed loop, an over-temperature
-// in either mode, and no rise at near-full output. GET_FAULTS and GET_STATE
+// in either mode, and no rise in closed loop. GET_FAULTS and GET_STATE
 // report them, heat-starting commands are refused FAULT, CLEAR_FAULTS and
 // serial FAULTCLEAR clear them and resume nothing.
 #include "host.h"

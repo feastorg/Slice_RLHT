@@ -14,6 +14,29 @@ builds `default_envs`, which is `gen2_nano`, so name the env when
 flashing: `pio run -e <env> -t upload`, for example `-e gen1_nano` for
 a gen1 Nano.
 
+### After flashing, before use
+
+Set the gains, the relay period and, for a slow heater, `R1HEATUP=` first, and use the real
+load. The default gains (Kp 1 ms/C, Ki 0) hold most heaters far below their setpoint, and
+the no-rise check can stop a weak one that stays within 10 C of the room. Then, for each
+heater, with someone beside it and its supply within reach:
+
+1. Pull the thermocouple off the heater while it runs at full output, and leave it in the
+   room. The relay goes off for good after about 2 min (later with hours set, see
+   [No rise](#no-rise)). Switch the supply off by hand if it does not.
+2. A normal heat-up of the real load, from cold to its setpoint, gives no fault.
+3. `R1TEMP=0` turns the heater off, and so does the e-stop.
+
+## Heater supply
+
+**Gen1 and gen2: 12 to 24 V heater supplies only, never mains.** The copper of the relay
+contacts and heater terminals comes within 0.51 mm (gen1) and 1.25 mm (gen2) of the
+board's ground, which is the bus, the Nano and USB
+([distances](../docs/hardware-revisions.md#gen1-and-gen2-never-mains)).
+
+Give every heater its own thermal cutoff, in series with it. The firmware cannot open a
+relay that has welded, and it does not see every fault (below).
+
 ## Serial commands
 
 At 115200 baud, one command per line. `HELP` (or `?`) lists them.
@@ -26,6 +49,8 @@ At 115200 baud, one command per line. `HELP` (or `?`) lists them.
 | `R1TC=1/2`, `R2TC=1/2` | Thermocouple feeding each heater; ignored while that heater heats in closed loop |
 | `R1KP=`, `R1KI=`, `R1KD=` (and `R2…`) | PID gains, in the heater's current units: ms (kp ms/C, ki ms/(C s), kd ms s/C), or % of the period after `SET_PID_PCT` |
 | `R1PERIOD=<ms>`, `R2PERIOD=<ms>` | Relay period, 100-10000 ms |
+| `R1HEATUP=<h>`, `R2HEATUP=<h>` | For a slow heater: the longest time it may take at full output to its setpoint, 1 to 250 h; 0 switches the no-rise check off. Back to the build's value at a reset (see No rise) |
+| `HEATUP` | Show these times |
 | `WDOG=<ms>` | Arm the command watchdog, or disarm it with 0 |
 | `WDCLEAR` | Clear a latched watchdog trip |
 | `FAULTCLEAR` | Clear latched heater faults |
@@ -45,6 +70,12 @@ controller that must keep a heater on has to read them back and send them again.
 
 A line over 63 characters is refused, and so is one with a zero byte.
 
+A line that stops for 5 s before its end is dropped, and the next byte answers
+`ERR: line cut, send it again`. When a new line follows a cut one sooner than that, the
+two are one line and are refused. But an `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`, `R2TIME=0` or
+`MODE=CLOSED_LOOP` at the end of any line, also one that is too long, still counts: it can
+only turn a heater off. These five may be in lower case.
+
 A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
 once it has: it answers `ERR: STALE, send it again`, and does not feed the command
 watchdog. During the hold, a line begun before it answers the same, a clear or a
@@ -54,8 +85,9 @@ that came before it.
 
 ## Command watchdog
 
-The watchdog boots disarmed unless the build defines
-`RLHT_WATCHDOG_BOOT_MS`. Once armed, by `BREAD_OP_SET_WATCHDOG` or
+**The watchdog boots disarmed** unless the build defines
+`RLHT_WATCHDOG_BOOT_MS`. Until a controller arms it, a heater keeps its setpoint or
+on-time for ever when the controller dies or the bus fails. Once armed, by `BREAD_OP_SET_WATCHDOG` or
 `WDOG=<ms>`, it trips when no I2C command, I2C reply or serial line has
 arrived within the timeout. A trip turns both relays off and zeroes both
 setpoints and open-loop on-times.
@@ -102,17 +134,18 @@ on-time of 0.
 A heater fault (#48) latches and holds both heaters off the way a watchdog
 trip does: the relays go off, both setpoints and open-loop on-times go to 0,
 and both PIDs drop to manual. The checks run on every thermocouple reading,
-on the thermocouple each heater is set to (`R1TC=`/`R2TC=`):
+on the thermocouple each heater is set to (`R1TC=`/`R2TC=`), and over-temperature on both
+thermocouples always:
 
 | Fault | When | Bit |
 | --- | --- | --- |
-| Over-temperature | `RLHT_OVERTEMP_READS` (3) readings in a row above `RLHT_OVERTEMP_C` (525 C), in either mode | `RLHT_FAULT_H1_OVERTEMP` / `_H2_` |
-| No rise | closed loop with a setpoint: the PID output has stayed at or above `RLHT_NO_RISE_OUTPUT_PCT` (90 %) of the period for `RLHT_NO_RISE_MS` (120 s), and the temperature has risen less than `RLHT_NO_RISE_DELTA_C` (2 C) | `RLHT_FAULT_H1_NO_RISE` / `_H2_` |
+| Over-temperature | `RLHT_OVERTEMP_READS` (3) readings in a row above `RLHT_OVERTEMP_C` (525 C), in either mode. One that no heater uses sets the bit of the heater with its number, on gen1 heater 1's | `RLHT_FAULT_H1_OVERTEMP` / `_H2_` |
+| Warming while off | either mode: the on-time has been 0 for 5 min (`RLHT_OFF_WAIT_MS`), and the temperature then rises `RLHT_OFF_RISE_C` (20 C); or for 1 min, and it rises three times that. It has to pass the last setpoint, and the hottest that the other heater has been in that time by 5 C. A welded relay, or a shorted driver. Serial prints `ERR: R1 warms while off: relay welded?` | `RLHT_FAULT_H1_OVERTEMP` / `_H2_` |
+| No rise | closed loop with a setpoint: the heater is driven, and the temperature does not rise in time: 2 min at full output, longer below (next section) | `RLHT_FAULT_H1_NO_RISE` / `_H2_` |
 | Sensor | closed loop with a setpoint: `RLHT_SENSOR_FAULT_READS` (3) readings in a row of an open thermocouple, or of a dead converter or broken data line, which read 0.00 C or above 1023.75 C. The heater is off from the first one | `RLHT_FAULT_H1_SENSOR` / `_H2_` |
 
 The values in brackets are starting points, not measurements; each is a
-build flag. The no-rise window has to be longer than the slowest healthy
-heat-up from cold at full output. A heater with no setpoint, or in open
+build flag. A heater with no setpoint, or in open
 loop, can have its thermocouple unplugged without a fault. A MAX6675 also reads
 0.00 C for a thermocouple at 0 C or below, so a heater that cold does not start in
 closed loop: it latches the sensor fault. Warm it above 0 C first; open loop can do
@@ -120,6 +153,64 @@ that, but only while someone watches it. Gen1 boards check heater 1 only.
 
 Open loop has no protection from a dead converter: the heater keeps its on-time, and
 the over-temperature check has no reading to act on.
+
+### No rise
+
+This is the check for a thermocouple that has come off its heater, or whose cable is
+shorted. It has two rules, and prints `ERR: R1 does not warm: probe off? If slow, set HEATUP`.
+
+**At full output:** the PID output has stayed at 90 % or more (`RLHT_NO_RISE_OUTPUT_PCT`)
+for 2 minutes (`RLHT_NO_RISE_MS`), and the temperature has risen less than 2 C.
+
+**At any output from 10 %** (`RLHT_DRIVEN_PCT`): a rise of 2 C has its share of 12 h, by how
+far the reading is below the setpoint, and more at a lower output. Each rise of 2 C starts
+the time again. With the probe off from the start and the default gains that is 6 min at
+500 C and 45 min at 200 C. A heater that reads 10 C (`RLHT_WARM_C`) above its lowest
+reading, and has not lost a third of what it had gained, may level off below its setpoint
+and is not checked by this rule. The lowest reading creeps up while the heater is off,
+10 C an hour, so that it follows the room.
+
+Temperatures here are averages over about 10 s, so that noise does not look like a rise.
+The first rule also looks at single readings.
+
+**A slow heater, or one too weak for its setpoint, needs its own time.** The first rule stops
+it although nothing is wrong (#88). Set the longest time that it may take at full output to
+its setpoint, for example `R1HEATUP=12` for 34 W on 8 L of water, or build with
+`-DRLHT_HEATUP1_H=12`. The hours then replace the first rule, and a loose probe is found
+later at full output:
+
+| Probe off from the start, full output | Not set | `R1HEATUP=1` | `R1HEATUP=12` |
+| --- | --- | --- | --- |
+| 200 C | 2 min | 2 min | 8 min |
+| 80 C | 2 min | 2 min | 25 min |
+| 40 C | 2 min | 7 min | 80 min |
+
+So set no more hours than the heater needs, and none for a small heater, which can be red
+hot in minutes. With hours set, a heater at full output that has come halfway to its
+setpoint may level off there. A probe that hangs in air and reads that much is then not
+found.
+
+`HEATUP` shows what is set. A reset goes back to the build's value. `R1HEATUP=0` switches
+the check off, and so does a build with `-DRLHT_NO_RISE_DELTA_C=-1.0e9`, as on the
+bioreactor rig: then only an independent cutoff is left.
+
+### What the firmware does not catch
+
+| Fault | What is left |
+| --- | --- |
+| A thermocouple off its heater, in open loop | the heater's own cutoff |
+| The same below 10 % output (`RLHT_DRIVEN_PCT`) | the heater stays below 10 % of what it can reach |
+| A thermocouple that hangs in air that the heater warms, or half off, below 90 % output or with `R1HEATUP=` set | the heater's own cutoff |
+| A welded relay or shorted driver: the fault is latched, but nothing opens the relay | the heater's own cutoff or its supply; on gen2 also an e-stop contact in the heater supply (`ESTOP1`/`ESTOP2`), if wired |
+| A welded relay while the heater is below its last setpoint, or no hotter than the other one has been since | the same, up to 525 C |
+| A welded relay on a small heater that reaches its final temperature within a minute or two | the heater's own cutoff |
+| A welded relay on a heater that has not been used since the reset, while the other one heats; or with both heaters on one thermocouple | the same |
+| Swapped thermocouples, or both heaters on one | check them when you wire: warm one heater and see which reading rises |
+| A controller that dies | the command watchdog, if armed |
+| A broken e-stop wire | nothing: it reads as released (below) |
+
+Hot water poured into a cold vessel, 20 C above the last setpoint, looks like a welded relay
+and sets off that fault. `FAULTCLEAR` clears it.
 
 `BREAD_OP_GET_FAULTS` reports the latched bits, and GET_STATE sets
 `RLHT_FLAG_FAULT` while any is latched. While one is latched, `SET_MODE`,
@@ -197,6 +288,10 @@ watchdog. Frames of type `0x00` are accepted. GET_ACK replies carry type
 `0x01`.
 
 ## Hardware e-stop
+
+**A broken or unplugged e-stop wire reads as released.** The pull-up holds the line HIGH,
+so the heaters go on and nothing tells you. Press the e-stop before each use and see the
+heaters go off.
 
 The e-stop input is D2 with the internal pull-up; a press pulls it LOW. The
 firmware samples it on every loop pass and through the 1 s boot wait. The

@@ -8,6 +8,12 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Added
 
+- **A fault for a heater that warms while it is off**, as with a welded relay: 20 C of rise
+  after 5 min with an on-time of 0, or 60 C after one, above the last setpoint. It sets the
+  over-temperature bit. It cannot open the relay.
+- **The documents say that gen1 and gen2 boards are never for mains**, with the measured
+  distances, that a broken e-stop wire reads as released, that the command watchdog boots
+  disarmed, and what the firmware does not catch.
 - **The G3 board, a hybrid AC heater slice** (`hardware/`, not built yet). One
   240 VAC, 10 A channel: a triac makes and breaks the load, a relay carries it
   and a second relay in series opens on E-stop or a fault. Two MAX31855K inputs.
@@ -80,6 +86,18 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Changed
 
+- **The no-rise check also works below 90 % output, and slow heaters can have a time of
+  their own** (#88). The default gains never give 90 %, so with a thermocouple off the
+  heater it heated for ever: at 500 C and default gains it now faults after 6 min. At 90 %
+  output or more it still faults after 2 min, unless serial `R1HEATUP=`/`R2HEATUP=` or
+  `RLHT_HEATUP1_H`/`RLHT_HEATUP2_H` set the hours that a slow heater may take. `HEATUP`
+  shows them, and the fault prints a line. In this check a spike no longer looks like a rise.
+- **Over-temperature is checked on both thermocouples**, also on one that no heater uses
+  and on gen1's second one.
+- **A cut serial line is dropped after 5 s**, and an `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`,
+  `R2TIME=0` or `MODE=CLOSED_LOOP` right behind one still counts. Before, `R1TEMP=300`
+  without its line end ran whenever the next one came, and an off behind half a line was
+  lost.
 - **G3 keeps live parts 3 mm from the heater output**, the metal of the fuse
   clips and of Q4 included. The live clip stood 0.60 mm from Q4's tab, where an
   arc bypasses the fuse and both relays. Q4, RV1, J5 and F1 moved, and design

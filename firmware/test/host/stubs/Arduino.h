@@ -35,11 +35,14 @@ inline long map(long x, long in_min, long in_max, long out_min, long out_max)
     return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
+typedef char __FlashStringHelper;
 #define F(s) (s)
 #define PSTR(s) (s)
 #define PROGMEM
 typedef const char *PGM_P;
 #define strncmp_P strncmp
+#define strncasecmp_P strncasecmp
+#define strcasecmp_P strcasecmp
 #define strlen_P strlen
 #define strcmp_P strcmp
 
@@ -52,6 +55,7 @@ class Print
 public:
     std::string out;
     void print(const char *s) { out += s; }
+    void print(char c) { out += c; }
     void println(const char *s) { out += s; out += "\n"; }
     void println() { out += "\n"; }
     template <typename T> void print(T v) { out += std::to_string(v); }

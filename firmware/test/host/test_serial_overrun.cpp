@@ -88,5 +88,31 @@ int main()
     passes(400);
     host_check("and it stays off", host_pin_level[RELAY1] == LOW && slice.relayHeater1.relayOnTime == 0);
     host_check("the mode stays", slice.mode == CLOSED_LOOP && heaterFaults == 0 && !commandWatchdog.tripped());
+    // An e-stop that ends while bytes are still being dropped does not make the
+    // first line after them an old one.
+    (void)host_read_ack();
+    Serial.in = std::string(63, 'x');
+    host_estop_level = LOW;
+    for (int i = 0; i < 120; i++)
+    {
+        if (i == 60)
+            host_estop_level = HIGH;
+        Serial.in += "R1TIME=500\n";
+        host_now++;
+        loop();
+    }
+    host_check("nothing dropped is acted on", slice.relayHeater1.relayOnTime == 0);
+    for (int i = 0; i < 200; i++)
+    {
+        host_now++;
+        loop();
+    }
+    slice.mode = CLOSED_LOOP;
+    Serial.out.clear();
+    Serial.in += "R1TEMP=40\n";
+    host_now++;
+    loop();
+    host_check("the first line after the drop counts", slice.relayHeater1.setpointTemperature == 40 &&
+                                                          Serial.out.find("STALE") == std::string::npos);
     return host_finish();
 }

@@ -45,6 +45,10 @@ void printSliceState(Print &out)
     out.print(slice.relayHeater1.thermocoupleSelect);
     out.print(F(", Thermo Select Relay 2:"));
     out.print(slice.relayHeater2.thermocoupleSelect);
+    out.print(F(", Heatup:"));
+    out.print(heatupHours1);
+    out.print(F("/"));
+    out.print(heatupHours2);
     out.print(F(", ESTOP:"));
     out.print(estopInput.asserted());
 
