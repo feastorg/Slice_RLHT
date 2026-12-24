@@ -25,7 +25,7 @@ heater, with someone beside it and its supply within reach:
    room. The relay goes off for good after about 2 min (later with hours set, see
    [No rise](#no-rise)). Switch the supply off by hand if it does not.
 2. A normal heat-up of the real load, from cold to its setpoint, gives no fault.
-3. `R1TEMP=0` turns the heater off, and so does the e-stop.
+3. `OFF` turns the heater off, and so does the e-stop.
 
 ## Heater supply
 
@@ -43,6 +43,7 @@ At 115200 baud, one command per line. `HELP` (or `?`) lists them.
 
 | Command | Effect |
 | --- | --- |
+| `OFF` | Both heaters off at once, in either mode ([more](#turning-a-heater-off)) |
 | `MODE=CLOSED_LOOP` / `MODE=OPEN_LOOP` | Control mode (also `0` / `1`) |
 | `R1TEMP=<C>`, `R2TEMP=<C>` | Setpoint, closed loop, 0 to `RLHT_SETPOINT_MAX_C` (500); 0 is off |
 | `R1TIME=<ms>`, `R2TIME=<ms>` | On-time per period, open loop |
@@ -58,40 +59,60 @@ At 115200 baud, one command per line. `HELP` (or `?`) lists them.
 Wait for each reply before the next command, otherwise bytes are lost: the
 receive buffer holds 63. When it has been full, the firmware turns both heaters
 off, sets the setpoints and on-times to 0, prints `ERR: OVERRUN, heaters off`,
-and drops everything it receives until the line has been idle for 100 ms. It does
-that because the lost bytes may have been an `R1TEMP=0`, and what is left can join
+and drops everything it receives until the line has been idle for 100 ms, except a
+command that turns a heater off ([below](#turning-a-heater-off)). It does
+that because the lost bytes may have been an `OFF`, and what is left can join
 up into a setpoint that was never sent. The mode, gains and periods stay, and
 nothing is latched: a new setpoint or on-time heats again, and I2C commands count
-all along.
+all along. If the buffer fills up again meanwhile, both heaters go off again, without
+a new message.
 
 This also clears setpoints and on-times that came over I2C, and the controller is
 not told: no flag or fault is set, and `GET_STATE` only shows them at 0. A
 controller that must keep a heater on has to read them back and send them again.
 
-A line over 63 characters is refused, and so is one with a zero byte.
+A line over 63 characters is refused, and so is one with a zero byte, unless it ends in an
+off.
 
 A line that stops for 5 s before its end is dropped, and the next byte answers
 `ERR: line cut, send it again`. When a new line follows a cut one sooner than that, the
-two are one line and are refused. But an `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`, `R2TIME=0` or
-`MODE=CLOSED_LOOP` at the end of any line, also one that is too long, still counts: it can
-only turn a heater off. These five may be in lower case, and `MODE=0` is the same as
-`MODE=CLOSED_LOOP`.
+two are one line and are refused, unless it ends in an off.
+
+### Turning a heater off
+
+**Send `OFF`.** It turns both heaters off at once in either mode, sets the setpoints and
+on-times to 0 and answers `Both heaters off`. It changes no mode or gain and latches
+nothing: a new setpoint or on-time heats again. It takes no heater number: `OFF 1` is
+refused, and the heaters stay as they are.
+
+Five more lines can only turn a heater off. `R1TEMP=0` and `R2TEMP=0` turn one off in closed
+loop, and `R1TIME=0` and `R2TIME=0` in open loop. In the other mode they change nothing, and
+the reply names `OFF`. `MODE=CLOSED_LOOP` (or `MODE=0`) ends open loop with both heaters off,
+and changes nothing in closed loop.
+
+These six may be in lower case. They count
+
+- **however old the line is,** and even when a setpoint has come over I2C since;
+- **at the end of any line,** also a cut one, one that is too long or one with a zero byte.
+  So `WDOG=OFF` and `R1TEMP=OFF` turn both heaters off too. With anything but spaces behind
+  it, it is no off;
+- **while input is dropped** after a full receive buffer;
+- **without their line end,** once the next byte comes after 5 s, or the drop after a full
+  buffer ends. An `R1TEMP=0` that was to become `R1TEMP=0.5` then turns the heater off.
+
+One can still be lost when its own characters are: if the reply does not come, or is
+`Invalid cmd!`, send it again.
+
+### Lines from before a stop
 
 A line begun before an e-stop, a watchdog trip or a heater fault ended does not count
-once it has: it answers `ERR: STALE, send it again`. **The five above are the exception:
-they count however old the line is,** and even when a setpoint has come over I2C since,
-because refusing one would leave the heater on. Once the hold is over, no old line feeds
-the command watchdog.
-
-As always, `R1TEMP=0` and `R2TEMP=0` work in closed loop only and `R1TIME=0` and `R2TIME=0`
-in open loop only: in the other mode they answer so and the heater stays as it is.
-`MODE=CLOSED_LOOP` turns both heaters off when it ends open loop, and changes nothing in
-closed loop. Read the reply.
+once it has: it answers `ERR: STALE, send it again`. Only the six above do, because refusing
+one would leave the heater on.
 
 During the hold, a line begun before it answers `ERR: STALE` too, a clear or a setting
-included; one that could heat, or one of the five, is ignored with the reason: the heaters
-are off then. Lines sent right behind a serial `WDCLEAR` or `FAULTCLEAR` do count. An I2C
-clear drops the lines that came before it, but for the five.
+included. One that could heat, or one of the six, is ignored with the reason: the heaters
+are off then, and an off ends no hold. Lines sent right behind a serial `WDCLEAR` or
+`FAULTCLEAR` do count. An I2C clear drops the lines that came before it, but for the six.
 
 ## Command watchdog
 
@@ -99,7 +120,8 @@ clear drops the lines that came before it, but for the five.
 `RLHT_WATCHDOG_BOOT_MS`. Until a controller arms it, a heater keeps its setpoint or
 on-time for ever when the controller dies or the bus fails. Once armed, by `BREAD_OP_SET_WATCHDOG` or
 `WDOG=<ms>`, it trips when no I2C command, I2C reply or serial line has
-arrived within the timeout. A trip turns both relays off and zeroes both
+arrived within the timeout. A new `OFF` counts as a serial line; an old one, or one from
+dropped input, does not. A trip turns both relays off and zeroes both
 setpoints and open-loop on-times.
 
 A controller can arm it as a lease instead (`RLHT_CAP_WATCHDOG_LEASE`): a

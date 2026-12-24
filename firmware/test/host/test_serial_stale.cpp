@@ -168,7 +168,9 @@ static void offCounts()
         {"R1TEMP=0", true, true, false}, {"R2TEMP=0", true, false, true}, {"R1TIME=0", false, true, false},
         {"R2TIME=0", false, false, true}, {"MODE=CLOSED_LOOP", false, true, true}, {"mode=0", false, true, true},
         {"r1temp=0.0", true, true, false}, {"R1TEMP=30R1TEMP=0", true, true, false}, {"R1TER2TEMP=0", true, false, true},
-        {"7777777777777777777777777777777777777777777777777777777777777777777777R1TEMP=0", true, true, false}};
+        {"7777777777777777777777777777777777777777777777777777777777777777777777R1TEMP=0", true, true, false},
+        {"OFF", true, true, true}, {"OFF", false, true, true}, {"off", false, true, true}, {"R1TEMP=300OFF", true, true, true},
+        {"R2TIOFF", false, true, true}, {"7777777777777777777777777777777777777777777777777777777777777777777777OFF", false, true, true}};
     for (int which = 0; which < 3; which++)
         for (const auto &o : offs)
             for (size_t at : {(size_t)1, strlen(o.line) - 1, strlen(o.line)})
@@ -181,7 +183,8 @@ static void offCounts()
     // What sets anything else is refused, and changes nothing.
     for (int which = 0; which < 3; which++)
         for (const char *line : {"R1TEMP=1", "R1TEMP=300", "R2TEMP=0.01", "R1TEMP=0R1TEMP=300", "R1TEMP=0x", "MODE=OPEN_LOOP", "MODE=1",
-                                 "R1TIME=0", "R1KP=0", "WDOG=0", "R1PERIOD=500", "R1TC=2", "MODE=CLOSED_LOOPS", "HEATUP", "OFF"})
+                                 "R1TIME=0", "R1KP=0", "WDOG=0", "R1PERIOD=500", "R1TC=2", "MODE=CLOSED_LOOPS", "HEATUP", "OFFS", "OFF 1", "OFF=0",
+                                 "OFFR1TEMP=300", "R1TEMP=OF", "R3TEMP=0"})
         {
             serial("WDOG=0\nR1KP=1\n", 2);
             across(which, line, 3, true, true);
@@ -244,20 +247,43 @@ static void offCounts()
         const bool off = strcmp(line, "R1TEMP=0\n") == 0;
         host_check(line, told(1) == (off ? 0 : 200) && told(2) == 200 && stale() == !off);
     }
+    // OFF keeps the mode, and so does an old one.
+    for (bool closed : {true, false})
+    {
+        serial("WDOG=0\n");
+        across(0, "OFF", 2, true, closed);
+        host_check("an old OFF keeps the mode", slice.mode == (closed ? CLOSED_LOOP : OPEN_LOOP) && printed("Both heaters off"));
+    }
+    // Begun before a hold and ended in it, what could heat says why it does not.
+    for (int which = 0; which < 3; which++)
+        for (const char *line : {"R1TEMP=30", "R2TIME=30", "MODE=OPEN_LOOP", "OFF"})
+        {
+            serial("WDOG=0\n");
+            serial(std::string(line, 2));
+            begin(which);
+            serial(std::string(line + 2) + "\n");
+            host_check("the reason, not STALE", printed("Ignored: ") && !stale());
+            end(which);
+        }
     // Such a line shows nobody who watches the heaters: it does not feed the watchdog.
-    serial("WDOG=0\nMODE=0\n", 2);
-    serial("R1TEMP=");
-    press(true);
-    press(false);
-    serial("");
-    heatOverI2c(true);
-    watchdog(1000);
-    host_now += 600;
-    serial("0\n");
-    host_check("the old off counts", told(1) == 0 && !commandWatchdog.tripped());
-    host_now += 600;
-    passes(1);
-    host_check("and does not feed the command watchdog", commandWatchdog.tripped());
+    for (bool all : {false, true})
+    {
+        serial("WDOG=0\nMODE=0\n", 2);
+        serial(all ? "OF" : "R1TEMP=");
+        press(true);
+        press(false);
+        serial("");
+        heatOverI2c(true);
+        watchdog(1000);
+        host_now += 600;
+        serial(all ? "F\n" : "0\n");
+        host_check("the old off counts", told(1) == 0 && told(2) == (all ? 0 : 200) && !commandWatchdog.tripped());
+        host_now += 600;
+        passes(1);
+        host_check("and does not feed the command watchdog", commandWatchdog.tripped());
+        if (!all)
+            serial("WDCLEAR\n");
+    }
     // An off ends no hold, and during one it says why it does nothing.
     serial("R1TEMP=0\n");
     host_check("an off clears no trip", commandWatchdog.tripped() && printed("Ignored: watchdog tripped"));

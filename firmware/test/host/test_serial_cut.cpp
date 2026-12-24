@@ -40,6 +40,19 @@ int main()
     type(std::string("R1TEMP=1\0", 9));
     type("R1TEMP=45\n", 5000);
     host_check("a line cut behind a zero byte is dropped too", sp1() == 45);
+    // Only an off counts, whether its line end comes late, or another line.
+    for (const char *off : {"OFF", "off \r", "R1TEMP=0", "R1TEMP=30R1TEMP=0", "MODE=OPENOFF"})
+        for (const char *late : {"\n", "R1TEMP=70\n", "5\n"})
+        {
+            type("R1TEMP=200\n", 6000);
+            type(off);
+            host_check("an off without its line end waits", sp1() == 200);
+            Serial.out.clear();
+            type(late, 3600000UL);
+            host_check(off, sp1() == 0 && !said("ERR: line cut"));
+            type("");
+            host_check("and what follows is a new line", sp1() == (*late == 'R' ? 70 : 0));
+        }
     // A slow typist, up to 5 s between two keys, is understood.
     for (const char *k : {"R", "1", "T", "E", "M", "P", "=", "6", "0", "\n"})
         type(k, 4900);
@@ -47,14 +60,16 @@ int main()
 
     // Off is not lost to a cut line, after a pause or without one.
     for (unsigned long later : {0UL, 100UL, 6000UL})
-        for (const char *cut : {"R1TE", "R1TEMP=", "R1TEMP=30", "x", "R2TEMP=0R1TEMP=5", "R1TEMP=0"})
-        {
-            type("R1TEMP=200\n", 6000);
-            host_check("heating", sp1() == 200);
-            type(cut);
-            type(" R1TEMP=0 \r\n" + (later ? 0 : 1), later);
-            host_check(cut, sp1() == 0);
-        }
+        for (const char *off : {" R1TEMP=0 \r\n", " OFF \r\n", "off\n"})
+            for (const char *cut : {"R1TE", "R1TEMP=", "R1TEMP=30", "x", "R2TEMP=0R1TEMP=5", "R1TEMP=0"})
+            {
+                type("R1TEMP=200\n", 6000);
+                host_check("heating", sp1() == 200);
+                type(cut);
+                type(off + (later == 0 && *off == ' '), later);
+                type(""); // a cut line that is an off itself takes a pass
+                host_check(cut, sp1() == 0);
+            }
     type("R1TEMP=200\n", 6000);
     type("R2TEMP=200\n");
     type("R1TEMP=20R2TEMP=0\n");
@@ -62,24 +77,28 @@ int main()
     // Also in open loop, in lower case, on its own, and behind so much that the line
     // is too long, or a zero byte.
     for (const std::string &line : {std::string("r1temp=0"), std::string("R1TEr1temp=0"), std::string(70, 'x').substr(0, 40) + "R1TEMP=0",
-                                    std::string("R1TEMP=1\0R1TEMP=0", 17), std::string("R1TEMMODE=OPENMODE=closed_loop")})
+                                    std::string("R1TEMP=1\0R1TEMP=0", 17), std::string("R1TEMMODE=OPENMODE=closed_loop"),
+                                    std::string("off"), std::string("R1TEMP=300Off"), std::string("R1TEMP=1\0OFF", 12),
+                                    std::string("OFF\0", 4), std::string("R1TEMP=0\0", 9), std::string("R1TEMP=9\0R1TEMP=0 \0", 19), std::string("WDOG=OFF")})
     {
         type("R1TEMP=200\n", 6000);
         type(line + "\n");
         host_check("an off in another form", sp1() == (line.find("closed") == std::string::npos ? 0 : 200));
     }
-    for (int length = 40; length < 140; length++)
-    {
-        type("R1TEMP=200\n", 6000);
-        for (int i = 0; i < length; i++)
-            type("7");
-        type("R1TEMP=0   \r\n");
-        if (sp1() != 0)
-            host_check("an off behind a line of any length", false);
-    }
+    for (const char *off : {"R1TEMP=0   \r\n", "OFF   \r\n"})
+        for (int length = 40; length < 140; length++)
+        {
+            type("R1TEMP=200\n", 6000);
+            for (int i = 0; i < length; i++)
+                type("7");
+            type(off);
+            if (sp1() != 0)
+                host_check("an off behind a line of any length", false);
+        }
     host_check("an off behind 40 to 139 characters", sp1() == 0);
     type("MODE=OPEN_LOOP\n", 6000);
-    for (const char *line : {"R1TIR1TIME=0\n", "r1time=0\n", "R1TIME=9R1TIME=0\n", "MODEMODE=CLOSED_LOOP\n", "R1TIMEmode=0\n"})
+    for (const char *line : {"R1TIR1TIME=0\n", "r1time=0\n", "R1TIME=9R1TIME=0\n", "MODEMODE=CLOSED_LOOP\n", "R1TIMEmode=0\n",
+                             "OFF\n", "R1TIME=9OFF\n"})
     {
         type("MODE=OPEN_LOOP\n");
         type("R1TIME=900\n");
@@ -94,7 +113,7 @@ int main()
     // Nothing else behind half a line is taken.
     for (const char *line : {"R1TER1TEMP=100\n", "R1TEMP=30R1TEMP=1\n", "R1TER1TEMP=0x\n", "R1R3TEMP=0\n", "R1TETEMP=0\n",
                              "R1TER1TEMP=0R1TEMP=50\n", "R1TER3TIME=0\n", "R1TER1TEMP=\n", "R1TEMODE=OPEN_LOOP\n", "R1TEMODE=1\n",
-                             "R1TER1KP=0\n", "R1TEWDOG=0\n"})
+                             "R1TER1KP=0\n", "OFFR1TEMP=50\n", "OFFS\n", "R1TEOFF 1\n", "OFF?\n", "O\n", "FF\n", "R1TEWDOG=0\n"})
     {
         type(line);
         host_check(line, sp1() == 200 && sp2() == 0 && slice.mode == CLOSED_LOOP && slice.relayHeater1.Kp == 1);

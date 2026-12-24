@@ -1,8 +1,9 @@
 // A full receive buffer may have lost bytes, and what is left can join up into
-// a command that was never sent: both heaters go off, and nothing is used until
+// a command that was never sent: both heaters go off, and only an off is used until
 // the line has been idle for 100 ms.
 #include "host.h"
 #include "globals.h"
+#include <bread/rlht_ops.h>
 #include <string>
 
 void setup();
@@ -21,6 +22,81 @@ static void passes(int n)
 {
     while (n--)
         loop();
+}
+
+// 200 C over I2C while serial input is dropped, and then `rest` 25 ms later.
+static void heatI2c()
+{
+    const uint8_t mode = 0, sp[4] = {0xD0, 0x07, 0xD0, 0x07};
+    host_send(RLHT_TYPE_ID, RLHT_OP_SET_MODE, &mode, 1);
+    host_send(RLHT_TYPE_ID, RLHT_OP_SET_SETPOINTS, sp, 4);
+}
+static bool both(double a, double b)
+{
+    return slice.relayHeater1.setpointTemperature == a && slice.relayHeater2.setpointTemperature == b;
+}
+static void offWhileDropping()
+{
+    struct { std::string in; double sp1, sp2; } rows[] = {
+        {"OFF\n", 0, 0}, {"off\r\n", 0, 0}, {"R1TEMP=0\n", 0, 200}, {"R2TEMP=0\n", 200, 0}, {"R1TEMP=3OFF\n", 0, 0},
+        {"R1TEMP=90\nR1TEMP=0\nR2TEMP=90\n", 0, 200}, {"R1TEMP=0\nR2TEMP=0\n", 0, 0}, {"OFF", 0, 0}, // no line end
+        {std::string("OFF\0\n", 5), 0, 0}, {std::string(50, 'x') + "OFF\n", 0, 0},
+        {"R1TEMP=90\n", 200, 200}, {"OFF 1\n", 200, 200}, {"OFFR1TEMP=90\n", 200, 200}, {"MODE=1\n", 200, 200},
+        {"R1TEMP=\n0\n", 200, 200}, {"HELP\nR1KP=9\nWDOG=50\n", 200, 200}};
+    for (const auto &r : rows)
+    {
+        passes(200);
+        serial("R1KP=1");
+        Serial.in = std::string(63, 'x');
+        loop();
+        heatI2c();
+        host_check("I2C heats while input is dropped", both(200, 200));
+        passes(25);
+        Serial.out.clear();
+        Serial.in = r.in;
+        passes(3);
+        if (r.in.back() != '\n')
+            passes(110);
+        const bool off = r.sp1 == 0 || r.sp2 == 0;
+        host_check(r.in.c_str(), both(r.sp1, r.sp2) && Serial.out.empty() == !off && slice.mode == CLOSED_LOOP &&
+                                     slice.relayHeater1.Kp == 1 && commandWatchdog.timeoutMs() == 0);
+    }
+    // In two parts, and an off does not end the drop.
+    passes(200);
+    Serial.in = std::string(63, 'x');
+    loop();
+    heatI2c();
+    Serial.in = "\nO";
+    passes(50);
+    Serial.in = "FF\nR1TEMP=90\n";
+    passes(3);
+    host_check("an OFF in two parts, and what follows is dropped", both(0, 0));
+    // The buffer fills up again: what was lost may have been an off.
+    heatI2c();
+    Serial.out.clear();
+    Serial.in = std::string(63, 'x');
+    loop();
+    host_check("a second overrun turns both off again", both(0, 0) && Serial.out.empty());
+    // During a hold it says why it does nothing.
+    host_estop_level = LOW;
+    loop();
+    Serial.in = "\nOFF\n";
+    passes(3);
+    host_check("OFF during a stop, while input is dropped", printed("Ignored: e-stop held") && estopInput.asserted());
+    host_estop_level = HIGH;
+    passes(200);
+    serial("R1TEMP=30");
+    host_check("then lines count again", both(30, 0));
+    // An off out of dropped input does not feed the command watchdog.
+    serial("WDOG=300");
+    Serial.in = std::string(63, 'x');
+    loop();
+    for (int i = 0; i < 8; i++)
+    {
+        passes(50);
+        Serial.in = "\nOFF\n";
+    }
+    host_check("an off while input is dropped does not feed the watchdog", commandWatchdog.tripped());
 }
 
 int main()
@@ -114,5 +190,6 @@ int main()
     loop();
     host_check("the first line after the drop counts", slice.relayHeater1.setpointTemperature == 40 &&
                                                           Serial.out.find("STALE") == std::string::npos);
+    offWhileDropping();
     return host_finish();
 }

@@ -8,6 +8,10 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Added
 
+- **A serial `OFF`** turns both heaters off at once, in closed and in open loop. Until now
+  each off worked in one mode only: `R1TEMP=0` in open loop and `R1TIME=0` in closed loop
+  were refused, and the heater stayed on. Their replies now name `OFF`. It counts however
+  old the line is and at the end of any line; it changes no mode and clears no hold.
 - **A fault for a heater that warms while it is off**, as with a welded relay: 20 C of rise
   after 5 min with an on-time of 0, or 60 C after one, above the last setpoint. It sets the
   over-temperature bit. It cannot open the relay.
@@ -203,6 +207,12 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **A serial off is no longer lost to a full receive buffer, a late line end or a zero
+  byte.** After `ERR: OVERRUN` all input was dropped until the line had been idle for
+  100 ms, an `R1TEMP=0` too, without a reply, while a setpoint over I2C counted. One whose
+  line end came more than 5 s late answered `ERR: line cut`, and one with a zero byte before
+  its line end `ERR: line too long`. All three now turn the heater off. When the buffer
+  fills up again while input is dropped, both heaters go off again.
 - **An old line that turns a heater off counts.** `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`,
   `R2TIME=0` or `MODE=CLOSED_LOOP`, begun before an e-stop, a watchdog trip or a heater
   fault ended and finished after it, answered `ERR: STALE, send it again` and did nothing.

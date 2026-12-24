@@ -94,10 +94,21 @@ static void printTempOutOfRange()
     Serial.println(F("C)"));
 }
 
-// R1TEMP=0, R2TEMP=0, R1TIME=0, R2TIME=0 and MODE=CLOSED_LOOP, in any case, and
-// nothing behind them: they can only turn a heater off.
+// The mode is wrong for an R1TEMP= or the like. OFF works in both.
+static void printOnlyIn(char heater, const __FlashStringHelper *what)
+{
+    Serial.print('R');
+    Serial.print(heater);
+    Serial.print(what);
+    Serial.println(F("_LOOP. OFF: both heaters off"));
+}
+
+// OFF, R1TEMP=0, R2TEMP=0, R1TIME=0, R2TIME=0 and MODE=CLOSED_LOOP, in any case,
+// and nothing behind them: they can only turn a heater off.
 static bool isOff(const char *s)
 {
+    if (strcasecmp_P(s, PSTR("OFF")) == 0)
+        return true;
     if (strncasecmp_P(s, PSTR("MODE="), 5) == 0)
         return strcasecmp_P(s + 5, PSTR("CLOSED_LOOP")) == 0 || strcmp_P(s + 5, PSTR("0")) == 0;
     float value;
@@ -175,7 +186,14 @@ static void processCommand(char *cmd, bool stale)
     if (!stale)
         livenessStamp();
 
-    if (starts_with_P(cmd, PSTR("MODE=")))
+    if (strcmp_P(cmd, PSTR("OFF")) == 0)
+    {
+        if (refuse_while_held())
+            return;
+        heatersOff();
+        Serial.println(F("Both heaters off"));
+    }
+    else if (starts_with_P(cmd, PSTR("MODE=")))
     {
         if (refuse_while_held())
             return;
@@ -228,7 +246,7 @@ static void processCommand(char *cmd, bool stale)
         interrupts();
         if (!closed)
         {
-            Serial.println(F("R1 temp only in CLOSED_LOOP"));
+            printOnlyIn('1', F(" temp only in CLOSED"));
             return;
         }
         Serial.print(F("Relay 1 setpoint: "));
@@ -251,7 +269,7 @@ static void processCommand(char *cmd, bool stale)
         interrupts();
         if (!closed)
         {
-            Serial.println(F("R2 temp only in CLOSED_LOOP"));
+            printOnlyIn('2', F(" temp only in CLOSED"));
             return;
         }
         Serial.print(F("Relay 2 setpoint: "));
@@ -278,7 +296,7 @@ static void processCommand(char *cmd, bool stale)
         interrupts();
         if (!open)
         {
-            Serial.println(F("R1 time only in OPEN_LOOP"));
+            printOnlyIn('1', F(" time only in OPEN"));
             return;
         }
         Serial.print(F("R1 time: "));
@@ -304,7 +322,7 @@ static void processCommand(char *cmd, bool stale)
         interrupts();
         if (!open)
         {
-            Serial.println(F("R2 time only in OPEN_LOOP"));
+            printOnlyIn('2', F(" time only in OPEN"));
             return;
         }
         Serial.print(F("R2 time: "));
@@ -499,6 +517,7 @@ static void processCommand(char *cmd, bool stale)
     else if (starts_with_P(cmd, PSTR("HELP")) || starts_with_P(cmd, PSTR("?")))
     {
         Serial.println(F("Commands:"));
+        Serial.println(F("OFF - both heaters off, in any mode"));
         Serial.println(F("MODE=CLOSED_LOOP/OPEN_LOOP"));
         Serial.println(F("R1TEMP=<val> - R1 setpoint (CLOSED)"));
         Serial.println(F("R2TEMP=<val> - R2 setpoint (CLOSED)"));
@@ -521,39 +540,6 @@ static void processCommand(char *cmd, bool stale)
     }
 }
 
-// A full receive buffer may have lost bytes, and what is left can join up into
-// a command that was never sent, such as a higher setpoint. So nothing from
-// before the line has been idle for RX_IDLE_MS is used. The lost bytes may
-// have been an R1TEMP=0, so both heaters go off, as on an e-stop press; I2C
-// commands still count, and can heat again. The core gives no sign of a loss,
-// but the buffer stays full until it is read, so this runs every pass.
-static void checkOverrun()
-{
-    static unsigned long lastRx = 0;
-    if (!rxOverrun)
-    {
-        if (Serial.available() < SERIAL_RX_BUFFER_SIZE - 1)
-            return;
-        rxOverrun = true;
-        cmdIdx = 0;
-        cmdTooLong = false;
-        rxStale = false;
-        heatersOff();
-        Serial.println(F("ERR: OVERRUN, heaters off"));
-        lastRx = millis();
-    }
-    while (Serial.available())
-    {
-        Serial.read();
-        lastRx = millis();
-    }
-    if (millis() - lastRx >= RX_IDLE_MS)
-    {
-        rxOverrun = false;
-        rxOld = 0; // those were dropped with the rest
-    }
-}
-
 // Of a line that is too long only an off at its end counts. Leaves that in cmdBuf.
 static bool endsInOff()
 {
@@ -562,6 +548,75 @@ static bool endsInOff()
     if (off)
         memmove(cmdBuf, off, strlen(off) + 1);
     return off != nullptr;
+}
+
+// Adds a byte to the line in hand.
+static void keep(char c)
+{
+    if (c == '\0') // it would end the line early
+    {
+        cmdTooLong = true;
+        return;
+    }
+    if (cmdIdx == sizeof(cmdBuf) - 1)
+    {
+        memmove(cmdBuf, cmdBuf + cmdIdx - TAIL, TAIL);
+        cmdIdx = TAIL;
+        cmdTooLong = true;
+    }
+    cmdBuf[cmdIdx++] = c;
+}
+
+// Drops the line in hand, but obeys an off at its end. True if there was one.
+static bool dropLine()
+{
+    cmdBuf[cmdIdx] = '\0';
+    const bool off = endsInOff();
+    cmdIdx = 0;
+    cmdTooLong = false;
+    rxStale = false;
+    if (off)
+        processCommand(cmdBuf, true);
+    return off;
+}
+
+// A full receive buffer may have lost bytes, and what is left can join up into
+// a command that was never sent, such as a higher setpoint. So only an off is
+// used until the line has been idle for RX_IDLE_MS. The lost bytes may
+// have been an R1TEMP=0, so both heaters go off, as on an e-stop press; I2C
+// commands still count, and can heat again. The core gives no sign of a loss,
+// but the buffer stays full until it is read, so this runs every pass.
+static void checkOverrun()
+{
+    static unsigned long lastRx = 0;
+    if (Serial.available() >= SERIAL_RX_BUFFER_SIZE - 1)
+    {
+        cmdIdx = 0;
+        cmdTooLong = false;
+        rxStale = false;
+        heatersOff(); // again if it fills up while input is dropped
+        if (!rxOverrun)
+            Serial.println(F("ERR: OVERRUN, heaters off"));
+        rxOverrun = true;
+        lastRx = millis();
+    }
+    if (!rxOverrun)
+        return;
+    while (Serial.available())
+    {
+        const char c = Serial.read();
+        lastRx = millis();
+        if (c != '\n')
+            keep(c);
+        else if (dropLine())
+            return; // one reply a pass
+    }
+    if (millis() - lastRx >= RX_IDLE_MS)
+    {
+        dropLine();
+        rxOverrun = false;
+        rxOld = 0; // those were dropped with the rest
+    }
 }
 
 // A line begun before a hold began or ended must not run after it: it would
@@ -583,18 +638,18 @@ void serialCommands()
     if (rxOverrun)
         return;
     // Half a line would wait for ever: its rest, or just a line end, would run it
-    // hours later.
+    // hours later. Only an off in it counts.
     static unsigned long lastByte = 0;
     if (Serial.available())
     {
-        if ((cmdIdx || cmdTooLong) && millis() - lastByte >= RX_LINE_MS)
+        const bool cut = (cmdIdx || cmdTooLong) && millis() - lastByte >= RX_LINE_MS;
+        lastByte = millis();
+        if (cut)
         {
-            cmdIdx = 0;
-            cmdTooLong = false;
-            rxStale = false;
+            if (dropLine())
+                return; // one line a pass
             Serial.println(F("ERR: line cut, send it again"));
         }
-        lastByte = millis();
     }
     while (Serial.available())
     {
@@ -603,12 +658,6 @@ void serialCommands()
         {
             rxOld--;
             rxStale = true;
-        }
-        if (c == '\0') // it would end the line early
-        {
-            cmdTooLong = true;
-            cmdIdx = 0;
-            continue;
         }
         if (c == '\n')
         {
@@ -634,12 +683,6 @@ void serialCommands()
             // between lines (#39).
             return;
         }
-        if (cmdIdx == sizeof(cmdBuf) - 1)
-        {
-            memmove(cmdBuf, cmdBuf + cmdIdx - TAIL, TAIL);
-            cmdIdx = TAIL;
-            cmdTooLong = true;
-        }
-        cmdBuf[cmdIdx++] = c;
+        keep(c);
     }
 }
