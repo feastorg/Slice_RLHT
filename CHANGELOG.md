@@ -203,6 +203,12 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **An old line that turns a heater off counts.** `R1TEMP=0`, `R2TEMP=0`, `R1TIME=0`,
+  `R2TIME=0` or `MODE=CLOSED_LOOP`, begun before an e-stop, a watchdog trip or a heater
+  fault ended and finished after it, answered `ERR: STALE, send it again` and did nothing.
+  A heater that a controller had set over I2C in between stayed on. They now count however
+  old they are. Any other old line is still refused, and none that is finished after the
+  hold feeds the command watchdog.
 - **A half-sent serial line no longer outlives a hold.** `R1TIME=9` sent before an
   e-stop, and `00` after its release, turned relay 1 on without a new command. In
   the same way the rest of a `WDCLEAR` or `FAULTCLEAR` begun before a trip or a

@@ -54,6 +54,8 @@ static void storeMasked(double &field, float value)
     interrupts();
 }
 
+static bool lineIsOff = false; // the line being handled ends in one of isOff()'s
+
 // Mode, setpoint and on-time commands are ignored while the e-stop is held,
 // the watchdog is tripped or a heater fault is latched, as their CRUMBS
 // counterparts are refused:
@@ -75,7 +77,7 @@ static bool refuse_while_held()
         Serial.println(F("Ignored: heater fault latched, send FAULTCLEAR first"));
         return true;
     }
-    if (holdState() != lastHold)
+    if (holdState() != lastHold && !lineIsOff)
     {
         // An I2C clear ended the hold after this pass looked at it.
         Serial.println(F("ERR: STALE, send it again"));
@@ -142,7 +144,7 @@ static void printHeatup(uint8_t heater)
     }
 }
 
-static void processCommand(char *cmd)
+static void processCommand(char *cmd, bool stale)
 {
     // Trim leading/trailing whitespace in-place.
     while (*cmd == ' ' || *cmd == '\t')
@@ -153,13 +155,25 @@ static void processCommand(char *cmd)
 
     if (*cmd == '\0')
         return;
-    if (char *off = findOff(cmd))
+    char *off = findOff(cmd);
+    lineIsOff = off != nullptr;
+    if (off)
         cmd = off;
+    // An off counts however old it is: refused, it would leave a heater on that
+    // I2C has set since. MODE=CLOSED_LOOP is one, as open loop keeps both
+    // setpoints at 0.
+    else if (stale)
+    {
+        Serial.println(F("ERR: STALE, send it again"));
+        return;
+    }
 
     // A serial operator is a live master too: feed the command watchdog,
     // unless a commands-only lease is set. Only WDCLEAR clears a trip; any
-    // other line, a logger's included, leaves the hold latched.
-    livenessStamp();
+    // other line, a logger's included, leaves the hold latched. An old line
+    // does not show that anyone is there now.
+    if (!stale)
+        livenessStamp();
 
     if (starts_with_P(cmd, PSTR("MODE=")))
     {
@@ -551,7 +565,7 @@ static bool endsInOff()
 }
 
 // A line begun before a hold began or ended must not run after it: it would
-// heat, or clear a latch, without a new command.
+// heat, or clear a latch, without a new command. Only an off still counts.
 static void checkStale()
 {
     const uint32_t hold = holdState();
@@ -609,10 +623,10 @@ void serialCommands()
             const bool held = estopInput.asserted() || commandWatchdog.tripped() || heaterFaults != 0;
             if (held && fits && (strstr(cmdBuf, "TIME=") || strstr(cmdBuf, "TEMP=") || strstr(cmdBuf, "MODE=")))
                 stale = false;
-            if (stale)
+            if (fits)
+                processCommand(cmdBuf, stale);
+            else if (stale)
                 Serial.println(F("ERR: STALE, send it again"));
-            else if (fits)
-                processCommand(cmdBuf);
             else
                 Serial.println(F("ERR: line too long"));
             // One line per loop() pass: each reply can block on a full
