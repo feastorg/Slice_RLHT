@@ -84,6 +84,7 @@ extern volatile uint8_t heaterFaults;
 void setupSlice();
 void setupRLHT();
 void updateStatusLed();
+void heatersOff();
 void processEStop(bsc::EStop::Event e);
 void watchdogLogic();
 bool measureThermocouples();

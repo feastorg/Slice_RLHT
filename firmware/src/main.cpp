@@ -262,6 +262,12 @@ static void applyPendingPeriods()
 
 void setup()
 {
+#ifdef MCUSR
+    // On the ATmega328P the flag of a watchdog reset keeps the watchdog on, at
+    // 16 ms, whatever wdt_disable() does. optiboot clears it; without a
+    // bootloader nothing else does.
+    MCUSR = 0;
+#endif
     wdt_disable();
     // e-stop: no external bias resistor on current boards, so use the internal
     // pull-up. Enable it first, so it has the rest of setup to charge the
@@ -511,6 +517,31 @@ void updateStatusLed()
 #endif
 }
 
+// Both relays off, and setpoints and on-times 0: nothing heats until new ones
+// arrive.
+void heatersOff()
+{
+    noInterrupts();
+    slice.relayHeater1.setpointTemperature = 0;
+    slice.relayHeater2.setpointTemperature = 0;
+    slice.relayHeater1.relayOnTime = 0;
+    slice.relayHeater2.relayOnTime = 0;
+    slice.relay1State = false;
+    slice.relay2State = false;
+    interrupts();
+
+    relaysLow();
+    // The loop may skip computeHeater() until a setpoint returns, as it does
+    // while the e-stop is held, and never see these at 0: drop the integral
+    // now, so heating restarts from 0.
+    relay1PID.SetMode(MANUAL);
+    relay2PID.SetMode(MANUAL);
+    pidOutput1 = 0;
+    pidOutput2 = 0;
+    // The last snapshot may still say to drive.
+    snapshotDue = true;
+}
+
 // The line is sampled every pass by estopInput.poll(), not edge-triggered.
 // The first LOW sample asserts the e-stop, so bounce or an edge train cannot
 // postpone a stop (#29); release needs the line HIGH for 25 ms without a
@@ -521,24 +552,7 @@ void processEStop(bsc::EStop::Event e)
 {
     if (e == bsc::EStop::Pressed)
     {
-        noInterrupts();
-        slice.relayHeater1.setpointTemperature = 0;
-        slice.relayHeater2.setpointTemperature = 0;
-        slice.relayHeater1.relayOnTime = 0;
-        slice.relayHeater2.relayOnTime = 0;
-        slice.relay1State = false;
-        slice.relay2State = false;
-        interrupts();
-
-        relaysLow();
-        // The loop skips computeHeater() while the e-stop is held, so it may
-        // never see these setpoints at 0: drop the integral now, so heating
-        // restarts from 0 when a setpoint returns after the release.
-        relay1PID.SetMode(MANUAL);
-        relay2PID.SetMode(MANUAL);
-        pidOutput1 = 0;
-        pidOutput2 = 0;
-
+        heatersOff();
         SLICE_DEBUG_PRINTLN(F("ESTOP PRESSED!"));
     }
     else if (e == bsc::EStop::Released)
@@ -546,6 +560,18 @@ void processEStop(bsc::EStop::Event e)
         // Nothing heats: setpoints and on-times stay 0 until new ones arrive.
         SLICE_DEBUG_PRINTLN(F("ESTOP RELEASED!"));
     }
+}
+
+// A MAX6675 frame, as its driver returns it, or NAN if it is no temperature.
+// The driver returns NAN for an open thermocouple and for a data line stuck
+// high (0xFFFF), but 0.00 C for a line stuck low, so for a dead or unpowered
+// converter: a heater would run on that for ever. A thermocouple at 0 C or below
+// reads 0.00 too and cannot be told apart, so it is a fault as well. The
+// converter's range ends at 1023.75 C; more means that the dummy sign bit, always
+// 0, was set.
+static double validReading(float celsius)
+{
+    return celsius > 0.0f && celsius <= 1023.75f ? celsius : NAN;
 }
 
 // True on a pass that took a new reading.
@@ -557,8 +583,8 @@ bool measureThermocouples()
         // reads these from the TWI ISR, and an unmasked 4-byte store landing
         // mid-reply reports a mix of the old and new value
         // (feastorg/Slice_RLHT#25).
-        const double t1 = thermocouple1.readCelsius();
-        const double t2 = thermocouple2.readCelsius();
+        const double t1 = validReading(thermocouple1.readCelsius());
+        const double t2 = validReading(thermocouple2.readCelsius());
         noInterrupts();
         slice.temperature1 = t1;
         slice.temperature2 = t2;

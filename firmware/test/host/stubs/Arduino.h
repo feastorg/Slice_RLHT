@@ -78,15 +78,20 @@ private:
     }
 };
 
-// Bytes a test appends to in are what the firmware reads.
+// Bytes a test appends to in are what the firmware reads. The board's buffer
+// holds 63 bytes; in is not limited.
+#define SERIAL_RX_BUFFER_SIZE 64
 class HardwareSerial : public Print
 {
 public:
     std::string in;
     void begin(unsigned long) {}
     int available() { return (int)in.size(); }
+    void (*onRead)() = nullptr;
     int read()
     {
+        if (onRead)
+            onRead();
         if (in.empty())
             return -1;
         int c = (unsigned char)in[0];

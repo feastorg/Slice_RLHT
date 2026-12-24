@@ -155,6 +155,42 @@ int main()
     host_check("the clear heats nothing: the setpoint is still 0",
                faults() == 0 && slice.relayHeater1.setpointTemperature == 0 && relays_off());
 
+    // ---- A dead converter reads 0.00 C, a line with the dummy sign bit set above
+    // 1023.75 C: the heater goes off on the first one and faults as above.
+    for (float dead : {0.0f, 1024.0f, 2047.75f})
+    {
+        host_tc1_celsius = 25.0f;
+        readings(2);
+        send_setpoints(1000, 0); // deci-degrees: 100.0 C
+        host_check("a setpoint is applied", applied());
+        readings(3);
+        host_check("a good reading heats", on1_ms() > 0);
+        host_tc1_celsius = dead;
+        readings(1);
+        host_check("the heater is off from the first dead reading", relays_off() && on1_ms() == 0);
+        crumbs_message_t r;
+        rlht_state_result_t st = {};
+        host_check("GET_STATE shows t1 as invalid",
+                   host_query(RLHT_OP_GET_STATE, &r) && rlht_parse_state_payload(r.data, r.data_len, &st) == 0 &&
+                       st.t1_deci_c == BREAD_INVALID_I16);
+        readings(RLHT_SENSOR_FAULT_READS - 2);
+        host_check("fewer dead readings than the limit latch nothing", faults() == 0);
+        readings(1);
+        host_check("RLHT_SENSOR_FAULT_READS dead readings latch H1_SENSOR", faults() == RLHT_FAULT_H1_SENSOR);
+        send_setpoints(1000, 0);
+        host_check("and SET_SETPOINTS is refused FAULT", refused(BREAD_REFUSE_FAULT));
+        send_clear();
+        (void)host_read_ack();
+    }
+    host_tc1_celsius = 0.25f; // the lowest real reading
+    send_setpoints(1000, 0);
+    (void)host_read_ack();
+    readings(RLHT_SENSOR_FAULT_READS + 1);
+    host_check("0.25 C is a temperature", faults() == 0 && on1_ms() > 0);
+    send_setpoints(0, 0);
+    (void)host_read_ack();
+    readings(5); // past the relay period, so relay 1 can turn on again
+
     // ---- Over-temperature, in open loop, which never reads the temperature
     // for control.
     host_tc1_celsius = 25.0f;
@@ -257,7 +293,7 @@ int main()
     readings(2);
 
     // ---- Heater 2: gen2 checks it, gen1 has no second heater.
-    host_tc2_celsius = NAN;
+    host_tc2_celsius = 0.0f;
     send_setpoints(0, 400);
     (void)host_read_ack();
     readings(RLHT_SENSOR_FAULT_READS + 1);

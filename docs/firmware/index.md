@@ -58,7 +58,7 @@ t_pid = clamp(Kp' * e_k + I_k - (Kd' / Ts) * (T_k - T_(k-1)),  0, P)
 
 The derivative acts on the reading, not the error, so a setpoint step does
 not kick it. A setpoint of 0 turns the heater off, and a heater whose
-thermocouple reads open (NaN) gets an on-time of 0.
+thermocouple reads open, or whose converter is dead (NaN), gets an on-time of 0.
 
 The gains *K′* are in ms of on-time: *K<sub>p</sub>′* ms per °C, *K<sub>i</sub>′*
 ms per °C s, *K<sub>d</sub>′* ms s per °C, as `SET_PID` sends them.

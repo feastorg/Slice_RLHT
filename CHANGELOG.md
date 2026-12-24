@@ -166,6 +166,34 @@ This project did not use formal release tags through most of its history, so thi
 
 ### Fixed
 
+- **A half-sent serial line no longer outlives a hold.** `R1TIME=9` sent before an
+  e-stop, and `00` after its release, turned relay 1 on without a new command. In
+  the same way the rest of a `WDCLEAR` or `FAULTCLEAR` begun before a trip or a
+  fault cleared it. Every byte received before a hold begins or ends is now
+  stale, read or not, and a line with one answers `ERR: STALE, send it again`. A
+  line with a zero byte is refused; it ended early there. `test_serial_stale`
+  covers both. I2C frames come whole, and an I2C clear drops the serial lines
+  that came before it, also when it lands while one is being handled.
+- **A watchdog reset recovers without a bootloader too.** `setup()` clears the
+  ATmega328P's reset flags before `wdt_disable()`. While the watchdog's flag is
+  set it cannot be turned off, so without a bootloader that clears it, as
+  optiboot does, the Nano reset every 16 ms for ever.
+- **Lost serial input turns the heaters off.** A sender that streams commands
+  without waiting overruns the 64-byte receive buffer, and what is left can join
+  up into a valid command: streaming setpoints of 60 C or less, the firmware
+  accepted `R2TEMP=435.5`. Once the buffer has been full, both heaters go off, the
+  setpoints and on-times go to 0, `ERR: OVERRUN, heaters off` is printed, and
+  serial input is dropped until the line has been idle for 100 ms. A line over 63
+  characters is refused; it was cut. `test_serial_overrun` covers both.
+- **A dead thermocouple converter no longer keeps a heater on.** A MAX6675 data
+  line stuck low reads 0.00 C, which was taken as a temperature: at a 100 C
+  setpoint and the default gains relay 1 stayed on 10 % for ever, and at higher
+  gains it ran at full output until the no-rise fault after 2 minutes. A reading
+  of 0.00 C, or above the converter's 1023.75 C, now counts as an open
+  thermocouple does: the heater goes off at once, and
+  `RLHT_SENSOR_FAULT_READS` (3) in a row latch the sensor fault. GET_STATE shows
+  the temperature as invalid. A thermocouple at 0 C or below reads the same, so
+  a heater that cold no longer starts in closed loop.
 - **Serial commands no longer race an I2C frame** (#105).
   - `R1TEMP=` checked closed loop, parsed the number with interrupts on, then
     stored it. A `SET_MODE` open loop landing during the parse zeroed the
