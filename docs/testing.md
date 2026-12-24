@@ -77,7 +77,7 @@ does the test may set stricter ones.
 
 | Fault | Expected |
 | --- | --- |
-| Q1 gate to drain; then gate, drain and source together | E_STOP does not open K_S. HTR_EN low opens it |
+| Q1 gate to drain; then gate, drain and source together | With HTR_EN held high by a test build, E_STOP does not open K_S. HTR_EN low opens it |
 | U4 pin 4 lifted | Neither relay closes, whatever E_STOP and D2's pull-up do |
 | U4 pin 4 lifted, then its pad tied to 5 V | E_STOP does not open K_S, and ESTOP_SNS reads "run". HTR_EN low opens it |
 | R15 lifted | No change: E_STOP and HTR_EN both open the relays |
@@ -98,7 +98,8 @@ Case closed. Use an isolating transformer and a series lamp or another limiter
 of 1 A† or less, with a lamp as the load. An RCD does not protect behind an
 isolating transformer. Use differential or isolated probes.
 
-- [ ] Supply polarity: line is on J5 pin 2, and neutral is not switched.
+- [ ] Supply polarity, by continuity: the limiter's output goes to J5 pin 2, and
+      the return is not switched.
 - [ ] SENSE and the self-test read right with the load on, the load off and the
       TCO open.
 - [ ] Simulate a welded K_S and a shorted pair, one at a time: the self-test
@@ -112,7 +113,8 @@ isolating transformer. Use differential or isolated probes.
 Without the transformer and the limiter: the RCD is in circuit. Case closed.
 
 - [ ] The RCD trips on its test button.
-- [ ] Supply polarity again, now without the transformer.
+- [ ] Before plugging in, check at the outlet that line and neutral are the right
+      way round.
 - [ ] Repeat the K_S closing test of stage 4 at the full supply, with a load of
       about 1 A and before any larger one. Q4 must not conduct.
 - [ ] Step the load: about 1 A, 5 A, then 10 A.
@@ -121,9 +123,12 @@ Without the transformer and the limiter: the RCD is in circuit. Case closed.
 - [ ] The external thermal cutoff opens the heater with the firmware commanding
       full output. The firmware's own limits would stop it first, so run it open
       loop with both probes off the heater, or with a test build whose TC1 and TC2
-      limits are raised. Stay with it, a hand on the disconnect, and stop if the
-      heater passes the cutoff's rated temperature. Afterwards refit the probes,
-      load the normal build, and check that TC2's limit trips.
+      limits are raised. Fix a separate thermometer to the heater beside the
+      cutoff, one that does not depend on this board. Stay with it, a hand on the
+      disconnect, and unplug if that thermometer passes the cutoff's rated
+      temperature plus its tolerance, or the heater's own safe limit, whichever is
+      lower. Afterwards refit the probes, load the normal build, and check that
+      TC2's limit trips.
 
 ### 6. Thermal soak
 

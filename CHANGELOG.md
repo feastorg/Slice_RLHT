@@ -83,8 +83,8 @@ This project did not use formal release tags through most of its history, so thi
   rules hold the distance. The fuse is a T12.5A, within its clips' 15 A.
 - **G3's E-stop circuit loses less to one fault**: R18, R19 and R29 are new and
   R17 is 1 kΩ. With Q1 shorted, E_STOP no longer opens the relays in hardware;
-  HTR_EN still does. Before this change both were lost. An open R15 no longer
-  affects either.
+  HTR_EN still does. Before this change, a gate-to-drain short lost both. An
+  open R15 no longer affects either.
 - **Requires CRUMBS `^0.18.0` and bread-crumbs-contracts `^0.17.0`**
   (#126). CRUMBS 0.18.0 reserves opcode `0x00` for the version query, which
   the firmware already answers with `crumbs_build_version_reply()`, so no

@@ -194,8 +194,8 @@ relay coils and the opto-triac LED, so:
 Two resistors limit what a single fault takes away:
 
 - R18 (220 kΩ) stands between U4 and Q1's gate. With Q1 shorted, E_STOP no
-  longer opens the relays in hardware; HTR_EN still does. Before this change
-  both were lost. R18 holds Q3's gate-source voltage to 0.35 V at 13.2 V then,
+  longer opens the relays in hardware; HTR_EN still does. Before this
+  change, a gate-to-drain short lost both. R18 holds Q3's gate-source voltage to 0.35 V at 13.2 V then,
   against a threshold of 1.7 V or more at 25 °C (AOD4185 Rev 4.2 p2). R19
   (1 MΩ) holds Q1 off if R18 opens.
 - R29 stands in parallel with R15, so losing one still turns Q3 off.
