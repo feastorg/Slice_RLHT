@@ -10,12 +10,103 @@ void loop();
 static bool said(const char *s) { return Serial.out.find(s) != std::string::npos; }
 static void type(const std::string &s, unsigned long later = 0)
 {
-    host_now += later;
+    if (later)
+    {
+        host_now += later;
+        loop(); // it looks every millisecond
+    }
     Serial.in += s;
-    loop();
+    do // the drop of a half line takes a pass of its own
+        loop();
+    while (!Serial.in.empty());
 }
 static double sp1() { return slice.relayHeater1.setpointTemperature; }
 static double sp2() { return slice.relayHeater2.setpointTemperature; }
+
+// `late` comes right after the nth time that the firmware asks for input: in one go, a
+// byte each time, or a byte every other pass.
+static std::string late;
+static int nth, askedFor;
+static int how;
+static void onAvailable()
+{
+    if (late.empty() || --askedFor > 0)
+        return;
+    const size_t n = how ? 1 : late.size();
+    Serial.in += late.substr(0, n);
+    late.erase(0, n);
+    if (how == 2)
+        askedFor = 1000; // no more in this pass
+}
+static void pass(int n)
+{
+    while (n--)
+    {
+        if (how == 2)
+            askedFor = n % 2 ? nth : 1000;
+        loop(); // a millisecond each
+    }
+}
+static void betweenTwoQuestions()
+{
+    host_tc1_celsius = host_tc2_celsius = 205; // warm enough, or the hours would be a no-rise fault
+    Serial.onAvailable = onAvailable;
+    for (nth = 1; nth <= 14; nth++)
+        for (how = 0; how < 3; how++)
+        {
+            if (how == 2 && nth > 2)
+                continue; // it asks twice in a pass without input
+            // The rest of a half line, before the 5 s are over, around their end and
+            // hours later.
+            for (int gap : {10, 4995, 4996, 4997, 4998, 4999, 5000, 5001, 5002, 5003, 7200000})
+                for (const char *rest : {"\n", "0\n", "\nR1TEMP=70\n"})
+                {
+                    type("R1TEMP=200\n", 6000);
+                    type("R1TEMP=300");
+                    Serial.out.clear();
+                    if (gap < 5000000)
+                        pass(gap);
+                    else
+                        type("", gap);
+                    late = rest;
+                    askedFor = nth;
+                    pass(40);
+                    const bool fresh = strstr(rest, "70");
+                    const bool cut = said("ERR: line cut, send it again");
+                    if (gap > 5002)
+                        host_check("a rest that comes late runs nothing", cut && sp1() == (fresh ? 70 : 200));
+                    else if (gap < 4990)
+                        host_check("one in time does", !cut && (fresh ? sp1() == 70 : *rest == '0' ? sp1() == 200 : sp1() == 300));
+                    else
+                        host_check("either or", fresh ? sp1() == 70 : cut ? sp1() == 200 : *rest == '0' ? said("Temp out of range") : sp1() == 300);
+                    host_check("it is said once", Serial.out.find("line cut", Serial.out.find("line cut") + 1) == std::string::npos || !cut);
+                }
+            // A whole line after hours, and an off.
+            for (const char *line : {"R1TEMP=80\n", "OFF\n", "R1TEMP=0\n"})
+            {
+                type("R1TEMP=200\n", 6000);
+                Serial.out.clear();
+                type("", 7200000);
+                late = line;
+                askedFor = nth;
+                pass(40);
+                host_check(line, sp1() == (line[7] == '8' ? 80 : 0) && !said("ERR"));
+            }
+            // The line end of an off that waits.
+            for (int gap : {4990, 4999, 5000, 5001, 7200000})
+            {
+                type("R1TEMP=200\n", 6000);
+                type("R1TEMP=30OFF");
+                Serial.out.clear();
+                type("", gap);
+                late = "\n";
+                askedFor = nth;
+                pass(40);
+                host_check("an off counts, whenever its line end comes", sp1() == 0 && said("Both heaters off") && !said("ERR"));
+            }
+        }
+    Serial.onAvailable = nullptr;
+}
 
 int main()
 {
@@ -39,6 +130,11 @@ int main()
     // So is one that was too long for a zero byte, with nothing behind it.
     type(std::string("R1TEMP=1\0", 9));
     type("R1TEMP=45\n", 5000);
+    type(std::string(1, '\0'));
+    Serial.out.clear();
+    type("R1TEMP=46\n", 5000);
+    host_check("and a zero byte alone", sp1() == 46 && said("ERR: line cut"));
+    type("R1TEMP=45\n");
     host_check("a line cut behind a zero byte is dropped too", sp1() == 45);
     // Only an off counts, whether its line end comes late, or another line.
     for (const char *off : {"OFF", "off \r", "R1TEMP=0", "R1TEMP=30R1TEMP=0", "MODE=OPENOFF"})
@@ -48,15 +144,22 @@ int main()
             type(off);
             host_check("an off without its line end waits", sp1() == 200);
             Serial.out.clear();
+            type("", 4900);
+            host_check("for 5 s", sp1() == 200 && Serial.out.empty());
+            type("", 100);
+            host_check("and counts then, with nothing behind it", sp1() == 0 && !said("ERR"));
             type(late, 3600000UL);
-            host_check(off, sp1() == 0 && !said("ERR: line cut"));
-            type("");
-            host_check("and what follows is a new line", sp1() == (*late == 'R' ? 70 : 0));
+            host_check(off, sp1() == (*late == 'R' ? 70 : 0) && !said("ERR: line cut")); // what follows is a new line
         }
     // A slow typist, up to 5 s between two keys, is understood.
     for (const char *k : {"R", "1", "T", "E", "M", "P", "=", "6", "0", "\n"})
         type(k, 4900);
     host_check("a line typed slowly counts", sp1() == 60);
+    // So is a byte that is there when the 5 s end, but not read yet.
+    type("R1TEMP=61");
+    host_now += 5000;
+    type("\n");
+    host_check("a byte that waits is not late", sp1() == 61);
 
     // Off is not lost to a cut line, after a pause or without one.
     for (unsigned long later : {0UL, 100UL, 6000UL})
@@ -131,5 +234,40 @@ int main()
     type("", 200);
     type("R1TEMP=50\n");
     host_check("a line after an overrun behind a line too long", sp1() == 50);
+    // Whatever stands behind a cut turns nothing on, at any point of the line.
+    for (const char *line : {"R1TEMP=300", "R2TEMP=250.5", "R1TIME=900", "R2TIME=1000", "MODE=OPEN_LOOP", "MODE=1"})
+        for (size_t at = 1; at < strlen(line); at++)
+            for (const char *mode : {"MODE=0", "MODE=1"})
+            {
+                type("OFF\n", 6000);
+                type(std::string(mode) + "\n");
+                type("", 20);
+                const uint8_t was = slice.mode;
+                type(std::string(line, at));
+                type("", 5100);
+                type(std::string(line + at) + "\n");
+                host_check(line, sp1() == 0 && sp2() == 0 && slice.relayHeater1.relayOnTime == 0 && slice.relayHeater2.relayOnTime == 0 && slice.mode == was);
+            }
+    type("OFF\n");
+    type("MODE=0\n");
+    // Two offs in a row are two lines without the line end between them: both count.
+    for (const char *two : {"R1TEMP=0R2TEMP=0", "R2TEMP=0 R1TEMP=0", "OFFR2TEMP=0", "r1temp=0OFF", "xOFFR1TEMP=0", "R1TEMP=0R1TEMP=0R2TEMP=0"})
+        for (bool end : {true, false})
+        {
+            type("R1TEMP=200\n", 6000);
+            type("R2TEMP=200\n");
+            Serial.out.clear();
+            type(two);
+            if (end)
+                type("\n");
+            else
+                type("", 5000);
+            host_check(two, sp1() == 0 && sp2() == 0 && said("Both heaters off"));
+        }
+    type("R1TEMP=200\n");
+    type("R2TEMP=200\n");
+    type("R1TEMP=0.5R2TEMP=0\n");
+    host_check("a setpoint before it is no off", sp1() == 200 && sp2() == 0);
+    betweenTwoQuestions();
     return host_finish();
 }

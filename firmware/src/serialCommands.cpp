@@ -13,7 +13,7 @@ static bool cmdTooLong = false; // then cmdBuf has only the end of the line, for
 static const uint8_t TAIL = 24; // that much of it: the longest off, with some spaces
 
 static const unsigned long RX_IDLE_MS = 100;
-static const unsigned long RX_LINE_MS = 5000; // a line that stops for longer is dropped
+static const unsigned long RX_LINE_MS = 5000; // a line that stops for that long is dropped
 static bool rxOverrun = false; // dropping input until the line is idle
 static uint8_t rxOld = 0;      // unread bytes from before the last change of a hold
 static bool rxStale = false;   // the line in hand has a byte from before it
@@ -168,6 +168,18 @@ static void processCommand(char *cmd, bool stale)
         return;
     char *off = findOff(cmd);
     lineIsOff = off != nullptr;
+    // Two in a row are two lines whose line end was lost. Only the second would
+    // count, so both heaters go off.
+    if (off && off != cmd)
+    {
+        const char first = *off;
+        *off = '\0';
+        trimEnd(cmd);
+        const bool two = findOff(cmd) != nullptr;
+        *off = first;
+        if (two)
+            strcpy_P(off, PSTR("OFF"));
+    }
     if (off)
         cmd = off;
     // An off counts however old it is: refused, it would leave a heater on that
@@ -540,14 +552,11 @@ static void processCommand(char *cmd, bool stale)
     }
 }
 
-// Of a line that is too long only an off at its end counts. Leaves that in cmdBuf.
+// Of a line that is too long only an off at its end counts.
 static bool endsInOff()
 {
     trimEnd(cmdBuf);
-    char *off = findOff(cmdBuf);
-    if (off)
-        memmove(cmdBuf, off, strlen(off) + 1);
-    return off != nullptr;
+    return findOff(cmdBuf) != nullptr;
 }
 
 // Adds a byte to the line in hand.
@@ -638,20 +647,21 @@ void serialCommands()
     if (rxOverrun)
         return;
     // Half a line would wait for ever: its rest, or just a line end, would run it
-    // hours later. Only an off in it counts.
+    // hours later. So it is dropped once it has waited for this long, also if
+    // nothing more comes. Only an off at its end counts. Asked once a pass: a byte
+    // that came between two questions would be read without this check.
     static unsigned long lastByte = 0;
-    if (Serial.available())
-    {
-        const bool cut = (cmdIdx || cmdTooLong) && millis() - lastByte >= RX_LINE_MS;
+    int n = Serial.available();
+    const bool cut = !n && (cmdIdx || cmdTooLong) && millis() - lastByte >= RX_LINE_MS;
+    if (n || cut)
         lastByte = millis();
-        if (cut)
-        {
-            if (dropLine())
-                return; // one line a pass
+    if (cut)
+    {
+        if (!dropLine())
             Serial.println(F("ERR: line cut, send it again"));
-        }
+        return; // one reply a pass
     }
-    while (Serial.available())
+    while (n--)
     {
         char c = (char)Serial.read();
         if (rxOld)

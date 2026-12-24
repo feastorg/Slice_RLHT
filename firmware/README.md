@@ -74,7 +74,7 @@ controller that must keep a heater on has to read them back and send them again.
 A line over 63 characters is refused, and so is one with a zero byte, unless it ends in an
 off.
 
-A line that stops for 5 s before its end is dropped, and the next byte answers
+A line that stops for 5 s before its end is dropped then, with the answer
 `ERR: line cut, send it again`. When a new line follows a cut one sooner than that, the
 two are one line and are refused, unless it ends in an off.
 
@@ -97,8 +97,11 @@ These six may be in lower case. They count
   So `WDOG=OFF` and `R1TEMP=OFF` turn both heaters off too. With anything but spaces behind
   it, it is no off;
 - **while input is dropped** after a full receive buffer;
-- **without their line end,** once the next byte comes after 5 s, or the drop after a full
+- **without their line end,** 5 s after the last byte, or when the drop after a full
   buffer ends. An `R1TEMP=0` that was to become `R1TEMP=0.5` then turns the heater off.
+
+Two of them in a row, as when the line end between them was lost (`R1TEMP=0R2TEMP=0`),
+turn both heaters off, whichever they name.
 
 One can still be lost when its own characters are: if the reply does not come, or is
 `Invalid cmd!`, send it again.
