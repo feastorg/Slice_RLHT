@@ -71,7 +71,7 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 61 parts are placed by JLC, on both sides. These 15 are soldered by
+- Assembly: 62 parts are placed by JLC, on both sides. These 15 are soldered by
   hand: the mains parts (F1 with its clips FC1 and FC2, C16, J5, K1, K2, Q4, R30,
   RV1, U8 and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1). R30
   is on the back: keep it clear of the case's plastic, because it takes 18 W if C16
@@ -132,6 +132,10 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   closed;
 - the same count of two pulses per period in every off time of a window, not only
   at the start;
+- **a lost 12 V counts as a stop.** With USB in, the Nano runs on. No pulses on SENSE in
+  an off time while HTR_EN is high means that K_S is open, or the heater circuit is: drop
+  HTR_EN at once and heat again only on a new command. At full duty force an off time of
+  80 ms at least every 10 s, so that this is seen;
 - HTR_EN low whenever no heat is wanted (setpoint 0, open duty 0 or a hold), so
   that K_S is open and RV1, Q4, C16 and R30 are off the mains. Turn the pair off
   first, by its normal turn-off, and only then drop HTR_EN, so that K_S does not break
@@ -226,10 +230,18 @@ relay coils and the opto-triac LED, so:
   - A U1 that is only partly shorted may pass too little for F2, which opens within
     60 s only at 2 A or more (Bourns SF-1206F). +5V then stays near D8's 6.4 to 7 V.
 - The 5 V buck starts at about 7.6 V on the bus (8.1 V at most) and stops at about
-  6.7 V (7.4 V at most), so it stays off while only USB feeds the Slice. USB still puts
-  about 4 V on the bus of an unpowered Loaf: do not plug USB into a Slice there. Unplug
-  it before you switch the Loaf off: other Slices may lack this protection.
-- An open U4 output does the same: R17 (1 kΩ) holds the node below 0.3 V, with
+  6.7 V (7.4 V at most), so it stays off while only USB feeds the Slice.
+- The diode D9 (B340A, between F2 and U1) keeps USB off the 12 V, so a lost 12 V opens both relays
+  with USB in too. On USB alone this Slice puts only the diode's leakage on the bus:
+  under 0.5 V across 1 kΩ at room temperature (calculated). Unplug USB before you switch
+  the Loaf off all the same: other Slices may lack this diode, and then put about 4 V
+  there.
+- **With USB in, the relays close again by themselves when the 12 V returns.** The Nano
+  runs on from USB, and no pin measures the 12 V. Both relays close again if E_STOP
+  reads "run" and the firmware still asks for heat. **The G3 firmware must not allow
+  that** ([Firmware status](#firmware-status)): a lost 12 V has to count as a stop. Press
+  the stop, or take USB out, before you switch the 12 V on again.
+- An open U4 output opens both relays too: R17 (1 kΩ) holds the node below 0.3 V, with
   or without D2's internal pull-up (20 kΩ or more, through R14).
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
   open in a loaf (the silk beside it reads OPEN IN LOAF): closed, it pulls the
@@ -267,12 +279,14 @@ The cut has one channel. These single faults defeat a part of it:
 | Q4 shorted in one direction | the pair: about half power while K_S is closed | E_STOP; HTR_EN, if the firmware counts SENSE's pulses |
 | C16 shorted | the pair: current through R30 until R30 burns open. SENSE may still read open | E_STOP or HTR_EN, through K_S |
 | U1's upper switch shorted | the 5 V rail: 12 V reaches it until F2 opens | with no USB cable in the Nano, both relays open by themselves when +5V is gone |
+| The diode D9 shorted, with USB in | a lost 12 V: about 4 V stays on the coils (calculated) and may hold both relays | E_STOP or HTR_EN |
 | K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
 
-An open R15, R17, R19, R29, R32, D8, R30 or C16, or a shorted R18 or R31, changes
-nothing that can be seen from outside, so measure them when the board is built. With
-D8 open, a short in U1 can take E_STOP and HTR_EN together. With R32 open or R31
-shorted, +5V can rise too high when the Loaf comes back with USB in.
+An open R15, R17, R19, R29, R32, D8, R30 or C16, or a shorted R18, R31 or D9, changes
+nothing that can be seen from outside, so measure them when the board is built. With D9 open the
+board runs only while USB is in. With D8 open, a short in U1 can take E_STOP and HTR_EN
+together. With R32 open or R31 shorted, +5V can rise too high when the Loaf comes back
+with USB in.
 
 One of these with a second one, or with a hidden one, can leave only the
 external thermal cutoff and the supply: both relays welded by a short circuit,

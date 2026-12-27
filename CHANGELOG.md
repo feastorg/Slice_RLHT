@@ -27,6 +27,9 @@ This project did not use formal release tags through most of its history, so thi
 - **G3: a snubber across the triac** (R30, C16), which slows the voltage step when
   the safety relay closes, and **a clamp and a fuse for the 5 V rail** (D8, F2), so a
   shorted regulator ends with both relays open.
+- **G3: a diode that keeps USB off the 12 V** (D9, B340A, between F2 and U1). With USB in
+  and the 12 V gone, USB put about 4 V on the bus and on the relay coils (calculated),
+  which may have held them closed under mains. A lost 12 V now opens both relays.
 - **`docs/testing.md`, "G3: before mains"**: the steps every G3 board passes
   before it is connected to mains.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
