@@ -7,8 +7,8 @@ description: "Low-voltage first power-up, then the checks before mains."
 
 No G3 board is built, so nothing has been measured on one. Values marked "calculated" are mine. This page
 has two parts: the first power-up, with **no mains**, and then [G3: before mains](#g3-before-mains). There
-is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps 3 and 6 to 10 need a small
-**test sketch**, which does not exist yet: see [Test sketch](#test-sketch).
+is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps 3 and 6 to 11 use a small
+**test sketch** in `firmware/g3-bench/`, for 12 V only: see [Test sketch](#test-sketch).
 
 - **You need:** two bench supplies with a current limit, a multimeter, an oscilloscope, a thermometer with
   an insulated tip, three 1 kΩ resistors, a breadboard strip and jumper wires, a short copper wire, 2.5 mm²
@@ -18,8 +18,9 @@ is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps
 - **No heater and no mains.** Up to step 10 nothing is on J5, and the fuse F1 is out of its clips. In step
   11 the relays, F1's clips and J5 can still get hot enough to burn.
 - **The hardware does not remember a stop.** When E_STOP is released and HTR_EN is still high, both relays
-  can close again by themselves. The firmware must drop HTR_EN at a stop and raise it only on a new command.
-  With USB in they also close again when the 12 V returns, if the sketch still asks for them.
+  can close again by themselves. The firmware must drop HTR_EN at a stop and raise it only on a new
+  command. With USB in they also close again when the 12 V returns, if the sketch still asks for them. The
+  test sketch remembers both, a stop and a lost 12 V.
 - **"Switch on"** means: the Loaf's 12 V, then USB. **"Switch off"** means: any other supply, USB out, the
   12 V off, then wait until C13 reads below 1 V.
 - **If something smokes, gets hot, or a relay does not open: the 12 V first, at the supply's output switch,
@@ -50,9 +51,11 @@ is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps
      terminal edge, and **C** is L OUT on J5. A to B: open. B to C, with the leads both ways round: above
      100 kΩ. If not: K1 or K2 is welded, or Q4 or RV1 is shorted: do not go on.
    - A, B and C to GND: open. If not: do not use the board.
-3. Plug the Nano, still off the board, into USB, load the test sketch, **not the project in `firmware/`: its
-   gen1 and gen2 builds do not fit this board**, and open the monitor. It prints a line a second. If not: do
-   not fit this Nano. Either way close the monitor and unplug USB.
+3. Plug the Nano, still off the board, into USB, and load the test sketch from the repo's root:
+   `pio run -d firmware/g3-bench -t upload`. **Not the project in `firmware/` itself: its gen1 and gen2
+   builds do not fit this board.** Then `pio device monitor -d firmware/g3-bench`. The first line says
+   `12 V ONLY, NEVER MAINS`, and then comes a line a second. With the Nano alone any values in it are
+   right. If not: do not fit this Nano. Either way close the monitor and unplug USB.
 
 ## First power
 
@@ -96,30 +99,45 @@ is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps
 
 ## Functions
 
-7. The stop released. Switch on, and open the monitor. With nothing on J2 and J3 both channels show the
-   fault bit for an open thermocouple. Join TC1 + and TC1 − on J2 with the copper wire: channel 1 alone
-   shows a temperature within 15 °C of the room, from its own chip. Then the same on J3 for channel 2. If
-   the other channel answers, or one shows only zeros: check U2, U3, U6 and U7. **Take the wire off again:**
-   a short left on a thermocouple input hides a hot heater. **Both channels show the fault bit for an open
-   thermocouple again.**
-8. Send `1`: both relays click, and A to B and B to C read below 1 Ω. `0`: both open. `1` again, then the
-   Nano's reset button: both open, and stay open. If not: 12 V off, and do not use this sketch or the board.
+7. The stop released. Switch on, and open the monitor. The LED is blue for a second, then green, and the
+   line begins with `D2=1 D8=0 D6=0`. Red means that the stop line reads stop. With nothing on J2 and J3
+   both channels show `fault=1`, an open thermocouple. Join TC1 + and TC1 − on J2 with the copper wire:
+   channel 1 alone shows a temperature within 15 °C of the room, from its own chip. Then the same on J3
+   for channel 2. If the other channel answers, or one says `no converter`: check U2, U3, U6 and U7.
+   **Take the wire off again:** a short left on a thermocouple input hides a hot heater. **Both channels
+   show `fault=1` again.**
+8. Send `1`: both relays click, and A to B and B to C read below 1 Ω. A6 prints 400 to 550 from the next
+   line on; the line right after `1` still shows about 0. `0`: both open. `1` again, then the Nano's reset
+   button: both open, and stay open. If not: 12 V off, and do not use this sketch or the board.
+   - Both open again after a tenth of a second, and the line ends in `12V LOST`: A6 does not see their
+     supply. With the 12 V on it is the joint of the Nano's A6 pin, or R33 to R35 or C17. Switched off,
+     solder it again.
+   - The line ends in `A6 HIGH` before you send `1`: Q2 or Q3 is shorted, or one of their gate joints is
+     open. Do not use the board.
+   - `A6 HIGH` only after `1`: R33 or R34 is shorted, or R35 is open.
 
 ## E-stop
 
-9. `1`, then press the stop: both relays open, though the sketch still asks for them, and the Nano's D2 pin
-   (left row, fifth from the top) reads below 0.5 V. If one stays closed: 12 V off, and do not use the
-   board. Send `0` before you release the stop: this test sketch does not remember a stop, and the relays
-   would close again. The real firmware must.
+9. `1`, then press the stop: both relays open at once, the LED turns red, and the Nano's D2 pin (left row,
+   fifth from the top) reads below 0.5 V. Wait for a line with `D8=0`: it ends in
+   `STOP (with D8=1: A6=0)`, or another A6 below 60. **That is the hardware alone:** for half a second
+   after the press the sketch still asks for both relays, and their supply was gone all the same. If A6
+   there is 60 or more, or a relay stays closed: 12 V off, and do not use the board.
+   - `STOP` without the brackets and with `D8=1`: the half second is not over, so read the next line.
+     Without the brackets and with `D8=0`: the contact bounced, and the sketch was quicker. Release the
+     stop, send `1`, and press it again.
+   - Release the stop: both relays **stay open**, and the LED is green. Send `1`: both close. Send `0`. If
+     they close by themselves at the release: 12 V off, and do not use this sketch.
 10. **The 12 V fails.** `1`, then USB out: both relays stay closed, as the Loaf feeds the Nano. Now the
     Loaf's 12 V off: both open. The 12 V on again: both stay open. If not: do not use the board. Either way
     switch off.
-    - **The same with USB in.** Switch on, `1`: A6 prints 400 to 550. Then the 12 V off: both open, as D9 keeps
-      USB off the 12 V, and A6 falls below 60. If one stays closed or chatters: USB out, and do not use the
-      board. The 12 V on again: **both close by themselves**, as the Nano ran on from USB and this sketch only
-      prints A6. The real firmware must stay off. Send `0`, and switch off.
-    - If the relays did all that and A6 did not follow them: the joint of the Nano's A6 pin is open. Switched
-      off, solder it again, and repeat the last part.
+    - **The same with USB in.** Switch on, `1`: A6 prints 400 to 550 from the next line on. Then the 12 V
+      off: both open, the LED turns amber, the line ends in `12V LOST`, and A6 falls below 60. If one
+      stays closed or chatters: USB out, and do not use the board. The 12 V on again: **both stay open,**
+      and the line still says `12V LOST`, as the sketch remembers it. Only a new `1` closes them. Send it,
+      then `0`, and switch off. If they close by themselves: do not use this sketch.
+    - The sketch opens the relays itself as soon as A6 falls below 300. So this does not prove that D9
+      keeps USB off them. The next part does.
     - **USB must not reach the 12 V.** USB out. Take the board off the Loaf and lay it on something that does
       not conduct. Two wires in J1 pins 2 and 1, **connected to no supply**, and a 1 kΩ between their free
       ends. USB in, at room temperature. Red on F2's end away from D9, on the back, black on the wire in pin
@@ -136,23 +154,50 @@ is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps
     - A to B and B to C: 0.55 V or less each (calculated). L IN to A, the fuse and its clips: write it down.
     - 30 minutes. Read K1, K2, F1's clips and J5 after 5, 15 and 30: **stop at 85 °C**, my own limit: this
       supply off, then switch off, and do not go on.
-    - Then this supply off, `0`, switch off, and let it cool. Take the wires off J5. **Measure again: A to B
-      open, B to C above 100 kΩ.** If not, a contact has welded: do not use the board. **Take F1 out
+    - Then this supply off, `0`, switch off, and let it cool. Take the wires off J5. **Measure again: A to
+      B open, B to C above 100 kΩ.** If not, a contact has welded: do not use the board. **Take F1 out
       again:** stage 2 puts it back. If a drop was too high: solder that relay again, clean off the flux,
       and repeat this step.
+    - **The bench sketch is still in the Nano.** Put a label on it, `bench sketch, 12 V only`, until the
+      G3 firmware is loaded.
 
 **A board that passes these steps is still not ready for mains or for any heater.** They do not test the
 insulation, the triac, the 10 A or the firmware. [G3: before mains](#g3-before-mains) does, and every step
-of it still counts. Also not tested: SENSE, D1, INT, SYNC and I2C.
+of it still counts. Also not tested: SENSE, INT, SYNC and I2C.
 
 ## Test sketch
 
-- At the start: D6, D7 and D8 LOW as outputs, D2 an input with no pull-up. `1` on serial sets D8 and D6
-  HIGH, and `0` sets both LOW. D7 stays LOW. D3 to D5 are not used.
-- Once a second, for each converter: chip select D10 for channel 1 and A0 for channel 2, SPI mode 0 at 1
-  MHz, 32 bits. Print bits 31 to 18, signed, times 0.25 °C, and the fault bits 2 to 0: 1 is open, 2 a short
-  to GND, 4 a short to VCC. If all 32 bits are 0, print that: it means no converter.
-- Once a second print A6 too, as a count from 0 to 1023 with the 5 V as the reference.
+[`firmware/g3-bench/`](../firmware/g3-bench/) is a PlatformIO project of its own. **For 12 V only, never
+mains.** It looks at no temperature, keeps the triac off and is not the G3 firmware: no step of [G3:
+before mains](#g3-before-mains) can be done with it. It has not run on a board.
+
+- Opening the monitor, 115200 baud, usually resets the Nano: both relays are then open. Every second, and
+  after each command, it prints one line:
+
+  ```text
+  D2=1 D8=1 D6=1 A6=467 TC1=23.25 fault=0 TC2=2047.75 fault=1
+  ```
+
+- `1` sets D6 and D8 HIGH: both relays close. `0` and `x` set both LOW, at any time. D7, the triac, stays
+  LOW, and no command changes that. D3, D4 and D9 are not used.
+- **A stop,** however short, is remembered. For half a second after it D8 and D6 stay as they are, or
+  until the release if that comes sooner. Then they go LOW. While the stop lasts, the line ends in `STOP`,
+  and in brackets what A6 read at the end of that half second.
+- **A lost 12 V** is remembered too. A6 is the supply of the relays, as a count from 0 to 1023 with the 5
+  V as the reference, so it shows the 12 V only while D8 is HIGH, and from 100 ms after that. Below 300
+  the sketch sets D8 and D6 LOW, and the line ends in `12V LOST` until the next `1`, also when the 12 V is
+  back. A 12 V that is lost while the relays are open does not show: the next `1` finds it. A gap of up to
+  about 15 ms is not seen, nor one of up to about 0.1 s right after a `1`. The relays may then open and
+  close again by themselves. That does no harm in these steps, which have at most 3 V on the contacts. It
+  is one more reason why this sketch never goes on mains.
+- `A6 HIGH`: A6 is above 60 with D8 LOW, or above 650. The sketch then opens both and closes nothing.
+- What you typed before a stop or a fault was over closes nothing. `1` counts only 100 ms after the relays
+  opened.
+- For each converter (D10 for channel 1, A0 for channel 2) it prints the temperature in °C and the fault
+  bits: 1 is open, 2 a short to GND, 4 a short to VCC. With a fault the temperature means nothing.
+  `no converter`: the chip does not answer.
+- The LED is blue for the first second, then red in a stop, amber after `12V LOST` or `A6 HIGH`, else
+  green.
 
 ## Results
 
@@ -172,6 +217,7 @@ board's stamp, the instruments and the sketch's commit.
 | 5: D6 out / D8 out / ESTOP out | K2 opens / both open / both open | | |
 | 6: peak on +5V | under 5.5 V | | |
 | 7: channel 1 / channel 2 / room | within 15 °C of the room | | |
+| 9: A6 in the brackets, D8 still HIGH | below 60 | | |
 | 10: A6 with both relays closed / with the 12 V off | 400 to 550 / below 60 | | |
 | 10: the 12 V off with USB in: K1, K2 / USB alone, at F2 with 1 kΩ | both open / under 0.5 V | | |
 | 11: A to B / B to C, at 5 A | 0.55 V or less each | | |

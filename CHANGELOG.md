@@ -33,6 +33,9 @@ This project did not use formal release tags through most of its history, so thi
 - **G3: the Nano measures the relays' supply** on A6 (R33 to R35, C17). The firmware can
   then stay off after a lost 12 V until a new command, and see a shorted Q3 or Q2 before the
   board is on mains.
+- **G3: a bench sketch** (`firmware/g3-bench/`) for the first power-up with 12 V, never
+  mains. It closes both relays on a command, remembers a stop and a lost 12 V, and prints
+  both converters and the relays' supply. It is not the G3 firmware (#109).
 - **`docs/testing.md`, "G3: before mains"**: the steps every G3 board passes
   before it is connected to mains.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,
