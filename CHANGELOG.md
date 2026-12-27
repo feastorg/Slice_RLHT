@@ -30,6 +30,9 @@ This project did not use formal release tags through most of its history, so thi
 - **G3: a diode that keeps USB off the 12 V** (D9, B340A, between F2 and U1). With USB in
   and the 12 V gone, USB put about 4 V on the bus and on the relay coils (calculated),
   which may have held them closed under mains. A lost 12 V now opens both relays.
+- **G3: the Nano measures the relays' supply** on A6 (R33 to R35, C17). The firmware can
+  then stay off after a lost 12 V until a new command, and see a shorted Q3 or Q2 before the
+  board is on mains.
 - **`docs/testing.md`, "G3: before mains"**: the steps every G3 board passes
   before it is connected to mains.
 - **PID gains in percent of the relay period** (`SET_PID_PCT`,

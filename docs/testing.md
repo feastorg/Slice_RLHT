@@ -51,6 +51,8 @@ does the test may set stricter ones.
 - [ ] R15 with R29 reads 5 kΩ, R17 1 kΩ, R18 220 kΩ, R19 1 MΩ,
       R31 100 kΩ and R32 18 kΩ, each measured
       before the board is powered and allowing for the parts around it.
+- [ ] The divider at A6, with the Nano out and the relays fitted: R33 and R34 read 28 kΩ
+      each and R35 18 kΩ (47 kΩ and 22 kΩ with the parts around them). C17 charges first.
 - [ ] D8 conducts one way only (diode test, +5V to ground). F2 reads 1 Ω or less.
 - [ ] D9 conducts from F2 to C1 (diode test, about 0.2 to 0.4 V), and not the other way
       once C1 is charged. Its band is at the end nearer R31.
@@ -84,12 +86,13 @@ does the test may set stricter ones.
       0.5 V from F2's end away from D9 to the wire in pin 1. About 4 V: D9 is shorted or
       bridged. In between: D9 is warm or leaks too much, so let it cool and measure again.
       Without the 1 kΩ more than 0.5 V is no fault. USB out, then the wires off.
+- [ ] RLY_SNS, from the Nano's A6 to ground, with 12.0 V on the bus: 2.1 to 2.4 V with both
+      relays closed, and under 0.1 V with HTR_EN low.
 - [ ] USB in, both relays closed, E_STOP fed from a supply that stays on. Switch the 12 V
       off: both open, while ESTOP_SNS still reads "run".
 - [ ] Switch the 12 V on again: **both stay open until a new heat command.** If they close
       by themselves, the firmware lacks the rule for a lost 12 V: the board does not go on
-      mains. Without mains SENSE has no pulses, so this step needs a test build that
-      simulates them.
+      mains. RLY_SNS shows the loss, so this needs no mains.
 - [ ] K_S and K_B open on E_STOP low, on E_STOP unwired, on HTR_EN driven low by
       the firmware, with the Nano held in reset, and when 5 V is lost.
 - [ ] Hang the firmware on purpose: the watchdog resets the Nano and both relays
@@ -116,8 +119,10 @@ does the test may set stricter ones.
 | U4 pin 4 lifted, then its pad tied to 5 V | E_STOP does not open K_S, and ESTOP_SNS reads "run". HTR_EN low opens it |
 | R15 lifted | No change: E_STOP and HTR_EN both open the relays |
 | R18 lifted | Neither relay closes |
-| Q2 drain to source | HTR_EN does not open K_S. E_STOP opens it |
-| Q3 drain to source | K_S stays closed. The firmware still opens K_B |
+| Q2 drain to source | HTR_EN does not open K_S. E_STOP opens it. The firmware reports the live supply on RLY_SNS and does not heat again |
+| Q3 drain to source | K_S stays closed. The firmware still opens K_B, reports the live supply on RLY_SNS and does not heat again |
+| R33 lifted | The firmware drops HTR_EN and reports that the relays' supply is missing. The relays may close for about 100 ms first |
+| R33 bridged | RLY_SNS reads above 650, and the firmware does not heat |
 | Q5 drain to source | K_B closes with K_S. E_STOP and HTR_EN open both |
 | C15 shorted | The LED stays on while TRIAC_DRV is high. E_STOP and HTR_EN turn it off |
 | U1 pin 3 to pin 5, on a sacrificial board only, with no USB cable in the Nano | F2 opens and both relays open. Record +5V on a scope: 7.5 V or less |

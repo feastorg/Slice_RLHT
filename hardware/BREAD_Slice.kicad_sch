@@ -157,6 +157,16 @@
 	)
 	(wire
 		(pts
+			(xy 76.2 66.04) (xy 111.76 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5fdcc6b8-d74d-4be7-8364-9f5b6a7b518e")
+	)
+	(wire
+		(pts
 			(xy 152.4 50.8) (xy 190.5 50.8)
 		)
 		(stroke
@@ -508,6 +518,16 @@
 				(justify right)
 			)
 		)
+		(pin "RLY_SNS" input
+			(at 76.2 66.04 0)
+			(uuid "b5e9e9d3-ebd6-4131-80cd-f96b576a14f1")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
 		(pin "HTR_EN" output
 			(at 76.2 60.96 0)
 			(uuid "2863ce21-9c63-5c87-a872-7ace39da75c3")
@@ -598,7 +618,7 @@
 	)
 	(sheet
 		(at 111.76 45.72)
-		(size 40.64 20.32)
+		(size 40.64 25.4)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -624,7 +644,7 @@
 			)
 		)
 		(property "Sheetfile" "estop_power.kicad_sch"
-			(at 111.76 66.6246 0)
+			(at 111.76 71.7046 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -647,6 +667,16 @@
 		(pin "ESTOP_SNS" output
 			(at 111.76 55.88 180)
 			(uuid "c5a25b80-eb68-5a8d-ae50-70b592d6e770")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "RLY_SNS" output
+			(at 111.76 66.04 180)
+			(uuid "1508984e-fda4-4e9b-9514-044f1c545dc6")
 			(effects
 				(font
 					(size 1.27 1.27)
