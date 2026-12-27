@@ -5,7 +5,7 @@ environment with `pio run -e <env>`; the environments are listed in
 `platformio.ini` (`gen1_nano`, `gen2_nano`, `gen1_nanoevery`,
 `gen2_nanoevery`).
 
-The env must match the board's generation and MCU:
+The env must match the board's generation and MCU. **No env fits a G3 board yet.**
 [`docs/hardware-revisions.md`](../docs/hardware-revisions.md) maps each
 generation to its envs. A gen2 build on a gen1 board drives D5 and D7,
 which gen1 leaves unconnected, and GET_STATE reports relay 2 and a

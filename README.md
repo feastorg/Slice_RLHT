@@ -31,6 +31,9 @@ and test it only inside the mains case variant, with the cover screwed down and
 the cord unplugged whenever the case is open. Read [Wiring](#wiring),
 [the thermal cutoff](#required-an-external-thermal-cutoff) and
 [thermocouple probes](#thermocouple-probes-on-mains-heaters) before wiring.
+**With USB in the Nano, the heater can come back on by itself when the 12 V returns.**
+Press the stop, or take USB out, before you switch the 12 V on again: see
+[E-stop](#e-stop).
 
 ## Connections
 
@@ -81,7 +84,8 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 - Assembly: snap the JLC panel's rails off and sand the edge before soldering
   the hand parts; a break-off tab sits partly in front of D1.
 - Tested: the firmware on gen1 and gen2 boards, in the
-  [bench records](docs/bench/README.md). Nothing on G3: it must first pass
+  [bench records](docs/bench/README.md). Nothing on G3: do the
+  [first power-up](docs/testing.md) first, then
   [Before mains](docs/testing.md#g3-before-mains).
 - Old files: `hardware/outputs.zip` holds Gerbers of an earlier board, dated
   2024-09-29. Do not order from it: G3's files come from the release build.
@@ -163,7 +167,9 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
 - never refreshing TRIAC_DRV past t0 + 45 ms while K_B should be closed;
 - a K_B operation counter in EEPROM, written every 1000 operations;
 - new GET_CAPS bits, fault bits and a relay count in `rlht_ops`
-  (bread-crumbs-contracts), as a follow-up there.
+  (bread-crumbs-contracts), as a follow-up there, **and SENSE's pulse count, the
+  self-test's result and RLY_SNS as replies on the bus: stages 4 to 6 of Before mains run
+  without USB**.
 
 ## The hybrid switch
 
@@ -237,7 +243,7 @@ relay coils and the opto-triac LED, so:
   the relays. Two limits:
   - **This holds only with no USB cable in the Nano.** USB brings +5V back after F2
     has opened, to a Nano and a U4 that were just above their maximum. **Never heat
-    unattended with USB connected.**
+    with USB connected,** and never leave a heating board alone.
   - A U1 that is only partly shorted may pass too little for F2, which opens within
     60 s only at 2 A or more (Bourns SF-1206F). +5V then stays near D8's 6.4 to 7 V.
 - The 5 V buck starts at about 7.6 V on the bus (8.1 V at most) and stops at about
@@ -247,11 +253,16 @@ relay coils and the opto-triac LED, so:
   under 0.5 V across 1 kΩ at room temperature (calculated). Unplug USB before you switch
   the Loaf off all the same: other Slices may lack this diode, and then put about 4 V
   there.
+- **The hardware does not remember a stop.** When E_STOP is released and HTR_EN is still
+  high, both relays can close again by themselves. The firmware must drop HTR_EN at a stop
+  and raise it only on a new command.
 - **With USB in, the relays close again by themselves when the 12 V returns.** The Nano
   runs on from USB, and both relays close again if E_STOP reads "run" and the firmware
   still asks for heat. **The G3 firmware must not allow that**
   ([Firmware status](#firmware-status)): RLY_SNS shows it that the relays' supply is
   gone, and that has to count as a stop. A gap of less than about 25 ms can go unseen.
+  If the controller that feeds the stop line went off too, the relays can close when it
+  comes back.
   Press the stop, or take USB out, before you switch the 12 V on again.
 - RLY_SNS is +12V_SW through R33 and R34 (47 kΩ each) and R35 (22 kΩ), with C17 (1 µF)
   at A6. It is an input only and cannot turn a relay on. Two resistors stand in series at
