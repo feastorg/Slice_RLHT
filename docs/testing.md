@@ -1,15 +1,140 @@
 ---
 title: "Testing Instructions"
-description: "Hardware and firmware testing checklist and procedures."
+description: "Low-voltage first power-up, then the checks before mains."
 ---
 
-Testing procedures for this Slice. Covers manual validation and optional automated checks.
+# Testing
 
-## Hardware Checklist
+No G3 board is built, so nothing has been measured on one. Values marked "calculated" are mine. This page
+has two parts: the first power-up, with **no mains**, and then [G3: before mains](#g3-before-mains). There
+is no G3 firmware yet, and the gen1 and gen2 builds do not fit this board. Steps 3 and 6 to 10 need a small
+**test sketch**, which does not exist yet: see [Test sketch](#test-sketch).
 
-- [ ] Visual inspection (solder joints, polarity, orientation)
-- [ ] No shorts across power rails
-- [ ] All headers and connectors populated
+- **You need:** two bench supplies with a current limit, a multimeter, an oscilloscope, a thermometer with
+  an insulated tip, three 1 kΩ resistors, a short copper wire, and a Loaf with an
+  [e-stop chain](https://github.com/feastorg/Loaf_x004/blob/main/docs/controller-wiring/index.md#e-stop).
+  The chain's 5 V comes from a Pi or a USB charger, minus to the Loaf's GND.
+- **Nothing here can heat:** no heater and no mains, and up to step 10 nothing is on J5 and the fuse F1 is
+  out of its clips. In step 11 the only current comes from a bench supply at 3 V.
+- **"Switch on"** means: the Loaf's 12 V, then USB. **"Switch off"** means: any other supply, USB out, the
+  12 V off, then wait until C13 reads below 1 V.
+- **If something smokes, gets hot, or a relay does not open: the 12 V first, at the supply's output switch,
+  then USB.**
+
+## Before power
+
+1. The Nano is out of its socket, and F1 out of its clips. Look at the board:
+   - U1's pin 1, at the `*` on the back, is wetted to its pad: with that joint open, +5V can rise far above
+     5 V.
+   - The stripes of D2 and D3 face each other, and so do those of D4 and D5 on the back. Turned round, D3 or
+     D5 shorts the relays' 12 V. D8's stripe is at the end nearer C3 and C4: turned round, it shorts +5V.
+   - JP1 (OPEN IN LOAF) is open, and stays open. Closed, it makes an open e-stop line read as run.
+2. Measure resistance, the red lead on the first point. C13 and C14, beside U5, have GND at their lower end.
+   The upper end of C13 is +5V, and that of C14 is +3.3V.
+   - First the resistors, D8, F2, R30 and C16, as [stage 2](#2-unpowered) lists them: they need a board that
+     has never had power. Write them down for stage 2.
+   - J1 pin 2 (12V) to pin 1 (GND), C13 and C14: all climb while the capacitors charge, and end well above
+     100 Ω. Near 0 is a short: find it before any power.
+   - U1 pin 1 to the upper end of C13: below 1 Ω. If not: solder it again. A probe can hide an open joint.
+   - Both relays, at rest. **A** is F1's clip beside K1, **B** the end of R30 (on the back) nearer the
+     terminal edge, and **C** is L OUT on J5. A to B: open. B to C: above 100 kΩ. If not: K1 or K2 is
+     welded, or Q4 or RV1 is shorted: do not go on.
+   - A, B and C to GND: open. If not: do not use the board.
+3. Plug the Nano, still off the board, into USB, load the test sketch and open the monitor. It prints a line
+   a second. If not: do not fit this Nano. Either way close the monitor and unplug USB.
+
+## First power
+
+4. Lay the board on something that does not conduct. Nothing on J2, J3 and J5, and not in the Loaf. Supply
+   at 12 V, limit 0.2 A, output off: plus to J1 pin 2 or 9 (12V), minus to pin 1, 5 or 10 (GND). Pin 1 is
+   the top one, by the gear logo. Pin 3, beside pin 2, is the bus clock: 12 V must not touch it. **Check the
+   polarity twice: nothing protects this board from a reversed supply.**
+   - Output on. It shows less than 20 mA (calculated), C13 reads 4.9 to 5.1 V, and C14 reads 3.2 to 3.4 V.
+     No relay clicks.
+   - C13 from 5.1 to 5.3 V: write it down and go on. Anything else: output off, back to step 1.
+5. The ways to open the relays, without a sketch. Output off before you move a wire. Three socket wires,
+   each with a 1 kΩ in it, all from the Nano's 5V hole (right row, fourth from the top): the first to J1 pin
+   6 (ESTOP), the second to the D8 hole (left row, eleventh from the top), the third to the D6 hole (left
+   row, ninth). Before you switch on, check that the first wire is in the sixth hole from the top, marked
+   ESTOP. Pin 9 has 12 V.
+   - All three in: both relays click, and the supply shows about 70 mA more (calculated). A to B and B to C:
+     below 1 Ω each.
+   - D6 out: K2 opens. B to C is above 100 kΩ, and A to B stays below 1 Ω.
+   - D6 in again and D8 out: both open. Then D8 in and ESTOP out: both open. That is the hardware stop
+     alone. A to B is open and B to C above 100 kΩ, both times.
+   - If a relay stays closed: output off, and do not use the board. On a heater it would stay on.
+   - Either way output off, and take the three wires and the leads on J1 off.
+
+## USB and 12 V together
+
+6. Fit the Nano, USB at the edge with D1: turned round, it puts +5V on a wrong pin. Loaf off and empty, the
+   slot guide on: seat the board. Connect the e-stop chain, its 5 V on, and press the stop.
+   - Oscilloscope tip on the upper end of C13, its ground spring on the lower end. It is earthed.
+   - Loaf supply 12 V, 0.5 A limit, plug centre positive (measure). **This once** USB in first, then 12 V.
+   - The peak on +5V stays under 5.5 V. If not: 12 V off, USB out, and stop. Then switch off, and take the
+     oscilloscope off.
+
+## Functions
+
+7. The stop released. Switch on, and open the monitor. With nothing on J2 and J3 both channels show the
+   fault bit for an open thermocouple. Join TC1 + and TC1 − on J2 with the copper wire: channel 1 alone
+   shows a temperature within 15 °C of the room, from its own chip. Then the same on J3 for channel 2. If
+   the other channel answers, or one shows only zeros: check U2, U3, U6 and U7. **Take the wire off again:**
+   a short left on a thermocouple input hides a hot heater.
+8. Send `1`: both relays click, and A to B and B to C read below 1 Ω. `0`: both open. `1` again, then the
+   Nano's reset button: both open, and stay open. If not: 12 V off, and do not use this sketch or the board.
+
+## E-stop
+
+9. `1`, then press the stop: both relays open, though the sketch still asks for them, and the Nano's D2 pin
+   (left row, fifth from the top) reads below 0.5 V. If one stays closed: 12 V off, and do not use the
+   board. Send `0` before you release the stop: this test sketch does not remember a stop, and the relays
+   would close again. The real firmware must.
+10. `1`, then the Loaf's 12 V off with USB still in: both open. `0`, then the 12 V on again: both stay open.
+    If not: do not use the board. Either way switch off.
+
+## At its limits
+
+11. The current path, at 3 V. Everything switched off. Fit F1. Second supply at 3 V, limit 5 A, output off:
+    plus to J5 L IN, minus to J5 L OUT, with 2.5 mm² wire. Switch on, `1`, then this supply's output on. It
+    shows 5 A.
+    - A to B and B to C: 0.55 V or less each (calculated). L IN to A, the fuse and its clips: write it down.
+    - 30 minutes. Read K1, K2, F1's clips and J5 after 5, 15 and 30: **stop at 85 °C**, my own limit: this
+      supply off, then switch off, and do not go on.
+    - Then this supply off, `0`, switch off, and let it cool. Take the wires off J5. If a drop was too high:
+      solder that relay again, and repeat this step.
+
+**A board that passes these steps is still not ready for mains or for any heater.** They do not test the
+insulation, the triac, the 10 A or the firmware. [G3: before mains](#g3-before-mains) does, and every step
+of it still counts.
+
+## Test sketch
+
+- At the start: D6, D7 and D8 LOW as outputs, D2 an input with no pull-up. `1` on serial sets D8 and D6
+  HIGH, and `0` sets both LOW. D7 stays LOW. D3 to D5 are not used.
+- Once a second, for each converter: chip select D10 for channel 1 and A0 for channel 2, SPI mode 0 at 1
+  MHz, 32 bits. Print bits 31 to 18, signed, times 0.25 °C, and the fault bits 2 to 0: 1 is open, 2 a short
+  to GND, 4 a short to VCC. If all 32 bits are 0, print that: it means no converter.
+
+## Results
+
+Write the values here, then make a
+[bench record](https://github.com/feastorg/bread-infra/blob/main/spec/slice/bench-records.md) with the
+board's stamp, the instruments and the sketch's commit.
+
+| What (step first) | Expected | Read | Date |
+| --- | --- | --- | --- |
+| 2: 12V, +5V and +3.3V to GND | well above 100 Ω | | |
+| 2: A to B / B to C, at rest | open / above 100 kΩ | | |
+| 4: supply current / +5V / +3.3V | below 20 mA / 4.9 to 5.1 V (5.3 V at most) / 3.2 to 3.4 V | | |
+| 5: all three in, more current / A to B, B to C | about 70 mA / below 1 Ω each | | |
+| 5: D6 out / D8 out / ESTOP out | K2 opens / both open / both open | | |
+| 6: peak on +5V | under 5.5 V | | |
+| 7: channel 1 / channel 2 / room | within 15 °C of the room | | |
+| 11: A to B / B to C, at 5 A | 0.55 V or less each | | |
+| 11: L IN to A, at 5 A | no limit: write it down | | |
+| 11: hottest part | below 85 °C | | |
+| 3, 8, 9 and 10: as written | yes | | |
 
 ## G3: before mains
 
@@ -191,20 +316,6 @@ Without the transformer and the limiter: the RCD is in circuit. Case closed.
 - [ ] Unplug the cord, open the case, and look for discoloured board, clips or
       terminals.
 
-## Power-On Verification
-
-1. Apply logic power (e.g., 5V).
-2. Confirm LED heartbeat (if present).
-3. Measure voltage rails at test points.
-
-## Functional Tests
-
-| Test        | Method                            | Expected Result                     |
-| ----------- | --------------------------------- | ----------------------------------- |
-| UART output | Connect USB-Serial, open terminal | Data output at expected baud rate   |
-| Input test  | Drive digital/PWM input           | MCU registers or reacts accordingly |
-| Output test | Scope or multimeter at output pin | Output toggles or changes as coded  |
-
 ## Firmware Regression
 
 Host tests build the firmware's sources against the real CRUMBS core and run
@@ -221,7 +332,3 @@ make -C test/host
 
 Each bench session on real hardware is written up in [`bench/`](bench/README.md),
 with a table of all records there.
-
-## Test Setup
-
-<!-- insert annotated image of bench setup under docs/assets/ and insert here -->
