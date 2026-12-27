@@ -87,8 +87,6 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
   [bench records](docs/bench/README.md). Nothing on G3: do the
   [first power-up](docs/testing.md) first, then
   [Before mains](docs/testing.md#g3-before-mains).
-- Old files: `hardware/outputs.zip` holds Gerbers of an earlier board, dated
-  2024-09-29. Do not order from it: G3's files come from the release build.
 - Known issues: the open issues, among them
   [#109](https://github.com/feastorg/Slice_RLHT/issues/109) and
   [#22](https://github.com/feastorg/Slice_RLHT/issues/22) (the G3 firmware
