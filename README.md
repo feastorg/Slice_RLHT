@@ -65,13 +65,14 @@ solder jumper beside the bus socket; see [E-stop](#e-stop).
 | D12 / D13 | MISO / SCK | hardware SPI to both MAX31855K |
 | A0 | CS2 | TC2 MAX31855K chip select |
 | A4 / A5 | I2C_DAT / I2C_CLK | bus I2C |
+| A6 | RLY_SNS | the relays' supply +12V_SW, times 0.19: 2.3 V at 12 V |
 
 ## Status
 
 - Built: the G3 board is not yet built. Its silkscreen title reads "BREAD
   Slice / Relay Heater Controller / SLC_RLHT / G3 r1 11-2026". Gen1 and gen2
   boards are built and in use: the bench records run on them.
-- Assembly: 62 parts are placed by JLC, on both sides. These 15 are soldered by
+- Assembly: 66 parts are placed by JLC, on both sides. These 15 are soldered by
   hand: the mains parts (F1 with its clips FC1 and FC2, C16, J5, K1, K2, Q4, R30,
   RV1, U8 and U9), the module and connectors (A1, J1, J2, J3) and the LED (D1). R30
   is on the back: keep it clear of the case's plastic, because it takes 18 W if C16
@@ -111,7 +112,7 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
 - an `RLHT_HW_GEN=3` profile: one channel, both thermocouples, the MAX31855
   driver (#22, #8), and the ESTOP_SNS and HTR_EN pins;
 - the G3 pin map: D2 ESTOP_SNS, D6 KB_DRV, D7 TRIAC_DRV, D8 HTR_EN, D9 SENSE,
-  D10 CS1, D12 MISO, D13 SCK (hardware SPI), A0 CS2;
+  D10 CS1, D12 MISO, D13 SCK (hardware SPI), A0 CS2, A6 RLY_SNS;
 - the hybrid sequencer, run from a 1 ms timer interrupt (#109). Turn on: triac
   LED at t0, K_B coil at t0 + 20 ms, LED off at t0 + 45 ms. Turn off: LED at
   T_on − 40 ms, coil off at T_on − 35 ms, LED off at T_on;
@@ -123,7 +124,7 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
 - the window period: 1 s or more, default 2 s, with 10 s or more suggested
   above about 1 kW;
 - the start-up self-test: with HTR_EN low, SENSE must show no mains pulses
-  (pulses mean that K_S is welded or Q3 is shorted). Then raise HTR_EN and wait
+  (pulses mean that K_S is welded, or Q3 or Q2 is shorted). Then raise HTR_EN and wait
   30 ms (K_S closes at zero current); SENSE must read open, which means a pulse in
   both half-cycles, two per mains period (100 or 120 per second). One per period
   means that the pair conducts one way, as with a triac shorted in one direction:
@@ -132,10 +133,20 @@ existing gen1 and gen2 profiles do not run a G3 board. Open items:
   closed;
 - the same count of two pulses per period in every off time of a window, not only
   at the start;
-- **a lost 12 V counts as a stop.** With USB in, the Nano runs on. No pulses on SENSE in
-  an off time while HTR_EN is high means that K_S is open, or the heater circuit is: drop
-  HTR_EN at once and heat again only on a new command. At full duty force an off time of
-  80 ms at least every 10 s, so that this is seen;
+- **HTR_EN never goes high again by itself.** After a stop, a fault, a reset or a lost
+  12 V it stays low until a new command;
+- RLY_SNS on A6, read at least every 10 ms, but not in the first 100 ms after HTR_EN
+  changes. Counts of 1023 with the 5 V as reference:
+  - below 300 (about 7.7 V on the rail) while HTR_EN is high: the relays' supply is
+    missing, through a stop or **a lost 12 V. That counts as a stop:** drop HTR_EN at once;
+  - above 60 (about 1.5 V) while HTR_EN is low: Q3 or Q2 is shorted, one of their gate
+    joints is open, or HTR_EN's pin is stuck high. Keep K_B and the triac off, do not
+    heat, and report it;
+  - above 650 (about 17 V) at any time: R33 or R34 is shorted, R35 is open, or the bus is
+    far too high. Do not heat, and report it;
+  - before each heat it must have seen both states: 60 or less with HTR_EN low, then 300
+    to 650 once the 100 ms are over. An open joint at A6 floats, and does not follow
+    HTR_EN;
 - HTR_EN low whenever no heat is wanted (setpoint 0, open duty 0 or a hold), so
   that K_S is open and RV1, Q4, C16 and R30 are off the mains. Turn the pair off
   first, by its normal turn-off, and only then drop HTR_EN, so that K_S does not break
@@ -237,10 +248,17 @@ relay coils and the opto-triac LED, so:
   the Loaf off all the same: other Slices may lack this diode, and then put about 4 V
   there.
 - **With USB in, the relays close again by themselves when the 12 V returns.** The Nano
-  runs on from USB, and no pin measures the 12 V. Both relays close again if E_STOP
-  reads "run" and the firmware still asks for heat. **The G3 firmware must not allow
-  that** ([Firmware status](#firmware-status)): a lost 12 V has to count as a stop. Press
-  the stop, or take USB out, before you switch the 12 V on again.
+  runs on from USB, and both relays close again if E_STOP reads "run" and the firmware
+  still asks for heat. **The G3 firmware must not allow that**
+  ([Firmware status](#firmware-status)): RLY_SNS shows it that the relays' supply is
+  gone, and that has to count as a stop. A gap of less than about 25 ms can go unseen.
+  Press the stop, or take USB out, before you switch the 12 V on again.
+- RLY_SNS is +12V_SW through R33 and R34 (47 kΩ each) and R35 (22 kΩ), with C17 (1 µF)
+  at A6. It is an input only and cannot turn a relay on. Two resistors stand in series at
+  the top, so that one short does not put 12 V on the Nano. When the coils switch off,
+  +12V_SW swings to about -20 V for a few milliseconds, and C17 keeps A6 above 0 V
+  (simulated). If R33 or R34 opens, or R35 or C17 shorts, A6 reads 0 and the firmware
+  does not heat.
 - An open U4 output opens both relays too: R17 (1 kΩ) holds the node below 0.3 V, with
   or without D2's internal pull-up (20 kΩ or more, through R14).
 - JP1 (BENCH) ties E_STOP high for bench work without a backplane. Leave it
@@ -268,10 +286,10 @@ The cut has one channel. These single faults defeat a part of it:
 | U4 output stuck high | E_STOP, and ESTOP_SNS reads "run" | HTR_EN low, on a bus command or a heater fault |
 | R11 open | an unwired E_STOP may not read as a stop | E_STOP driven low; HTR_EN low |
 | R14 open | ESTOP_SNS: the firmware may not see the stop | E_STOP, in hardware; HTR_EN low |
-| Q2 shorted, or its gate joint open | HTR_EN, so also a reset | E_STOP; the firmware through K_B and the triac |
+| Q2 shorted, or its gate joint open | HTR_EN, so also a reset. RLY_SNS shows it | E_STOP; the firmware through K_B and the triac |
 | Nano hung, or D8 stuck high | HTR_EN | E_STOP; after a hang, the watchdog's reset |
 | R13 open | HTR_EN during a reset | E_STOP; HTR_EN once the firmware runs |
-| Q3 shorted, or its gate joint open | E_STOP and HTR_EN: K_S stays closed | the firmware through K_B and the triac |
+| Q3 shorted, or its gate joint open | E_STOP and HTR_EN: K_S stays closed. RLY_SNS shows it | the firmware through K_B and the triac |
 | Q5 shorted or K_B welded | K_B: the heater is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | Q6 or U8's output shorted | the triac gate: it is on while K_S is closed | E_STOP or HTR_EN, through K_S |
 | C15 shorted or R27 open | the gate limit: a hung D7 can hold the triac on | TRIAC_DRV low; E_STOP or HTR_EN, through K_S |
@@ -282,7 +300,7 @@ The cut has one channel. These single faults defeat a part of it:
 | The diode D9 shorted, with USB in | a lost 12 V: about 4 V stays on the coils (calculated) and may hold both relays | E_STOP or HTR_EN |
 | K_S welded | K_S | the firmware or E_STOP, through K_B and the triac |
 
-An open R15, R17, R19, R29, R32, D8, R30 or C16, or a shorted R18, R31 or D9, changes
+An open R15, R17, R19, R29, R32, D8, R30, C16 or C17, or a shorted R18, R31 or D9, changes
 nothing that can be seen from outside, so measure them when the board is built. With D9 open the
 board runs only while USB is in. With D8 open, a short in U1 can take E_STOP and HTR_EN
 together. With R32 open or R31 shorted, +5V can rise too high when the Loaf comes back

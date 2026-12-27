@@ -4571,9 +4571,26 @@
 		(at 172.72 109.22)
 		(uuid "7ddcf172-35e7-5aae-a005-df97f6a19fee")
 	)
-	(no_connect
-		(at 172.72 116.84)
-		(uuid "58414d4d-7b1f-5cb6-97c0-e0174667fcdc")
+	(wire
+		(pts
+			(xy 172.72 116.84) (xy 185.42 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7f4eb57e-c931-4f8f-a5cd-ef219ba1bbbf")
+	)
+	(hierarchical_label "RLY_SNS"
+		(shape input)
+		(at 185.42 116.84 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "aae8f368-bfa0-4c72-89bf-47fc133cad9f")
 	)
 	(no_connect
 		(at 172.72 119.38)
@@ -5749,7 +5766,7 @@
 		)
 		(uuid "03cf0628-8929-56a5-a597-32481842517c")
 	)
-	(text "G3 pin map: D2 ESTOP_SNS, D6 KB_DRV, D7 TRIAC_DRV,\nD8 HTR_EN, D9 SENSE, D10 CS1, D12 MISO, D13 SCK\n(hardware SPI), A0 CS2. D11 (MOSI) unused."
+	(text "G3 pin map: D2 ESTOP_SNS, D6 KB_DRV, D7 TRIAC_DRV,\nD8 HTR_EN, D9 SENSE, D10 CS1, D12 MISO, D13 SCK\n(hardware SPI), A0 CS2, A6 RLY_SNS. D11 (MOSI) unused."
 		(exclude_from_sim no)
 		(at 127 154.94 0)
 		(effects
