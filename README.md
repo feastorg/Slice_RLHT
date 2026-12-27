@@ -449,7 +449,7 @@ circuit and layout are new.
 
 ## License
 
-GPL-3.0. See `LICENSE`.
+Hardware under CERN-OHL-S-2.0, software under GPL-3.0-or-later: see [LICENSING.md](LICENSING.md).
 
 ---
 
