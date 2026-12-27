@@ -111,7 +111,9 @@ requires of a G3 board.
 ### Firmware status
 
 The gen3 firmware is not written yet. This revision is hardware only; the
-existing gen1 and gen2 profiles do not run a G3 board. Open items:
+existing gen1 and gen2 profiles do not run a G3 board. `firmware/g3-bench/` is a sketch
+for the [first power-up](docs/testing.md) of a G3 board, for 12 V only and never for
+mains; it has not run on a board. Open items:
 
 - an `RLHT_HW_GEN=3` profile: one channel, both thermocouples, the MAX31855
   driver (#22, #8), and the ESTOP_SNS and HTR_EN pins;
