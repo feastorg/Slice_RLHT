@@ -52,6 +52,8 @@ does the test may set stricter ones.
       R31 100 kΩ and R32 18 kΩ, each measured
       before the board is powered and allowing for the parts around it.
 - [ ] D8 conducts one way only (diode test, +5V to ground). F2 reads 1 Ω or less.
+- [ ] D9 conducts from F2 to C1 (diode test, about 0.2 to 0.4 V), and not the other way
+      once C1 is charged. Its band is at the end nearer R31.
 - [ ] R30 reads 22 Ω. C16 reads 22 nF, measured before it is fitted.
 - [ ] JP1 is open.
 - [ ] Wiring, by continuity: line reaches J5 pin 2 (L IN), the heater is on pin 1
@@ -72,9 +74,22 @@ does the test may set stricter ones.
 
 ### 3. 12 V only, J5 disconnected from mains
 
+- [ ] No USB, 12 V on: +5V reads 4.9 to 5.1 V. 0 V: D9 is open or reversed, or it is F2
+      or U1. With USB in, this fault does not show.
 - [ ] With this Slice alone on the Loaf and nothing on its outputs: USB in, then switch
       the 12 V on, with an oscilloscope on +5V. The peak stays under 5.5 V. This once:
       normally switch the Loaf on first. Take USB out again.
+- [ ] Everything off. Take the Slice off the Loaf. Two wires in J1 pins 2 and 1, **connected
+      to no supply**, and 1 kΩ between their free ends. USB in, at room temperature: under
+      0.5 V from F2's end away from D9 to the wire in pin 1. About 4 V: D9 is shorted or
+      bridged. In between: D9 is warm or leaks too much, so let it cool and measure again.
+      Without the 1 kΩ more than 0.5 V is no fault. USB out, then the wires off.
+- [ ] USB in, both relays closed, E_STOP fed from a supply that stays on. Switch the 12 V
+      off: both open, while ESTOP_SNS still reads "run".
+- [ ] Switch the 12 V on again: **both stay open until a new heat command.** If they close
+      by themselves, the firmware lacks the rule for a lost 12 V: the board does not go on
+      mains. Without mains SENSE has no pulses, so this step needs a test build that
+      simulates them.
 - [ ] K_S and K_B open on E_STOP low, on E_STOP unwired, on HTR_EN driven low by
       the firmware, with the Nano held in reset, and when 5 V is lost.
 - [ ] Hang the firmware on purpose: the watchdog resets the Nano and both relays
